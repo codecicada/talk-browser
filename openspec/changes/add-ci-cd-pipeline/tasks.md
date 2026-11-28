@@ -46,7 +46,7 @@
 
 ## 4. Cleanup
 
-- [ ] 4.1 Delete `todo/add-ci-test-jobs.md`: its work is folded into this change, and `/archive-on-green` only finds a plan named after the change slug.
+- [x] 4.1 Delete `todo/add-ci-test-jobs.md`: its work is folded into this change, and `/archive-on-green` only finds a plan named after the change slug.
   - tdd: no — file deletion
   - verify: `test ! -e todo/add-ci-test-jobs.md`
   - accept: no other file references `todo/add-ci-test-jobs.md`
