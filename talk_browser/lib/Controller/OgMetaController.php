@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\TalkContentBrowser\Controller;
 
 use OCA\TalkContentBrowser\AppInfo\Application;
+use OCA\TalkContentBrowser\Service\SafeHttpFetcher;
 use OCA\TalkContentBrowser\Service\UrlValidator;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -40,15 +41,18 @@ class OgMetaController extends Controller {
 
     private IAppData $appData;
     private UrlValidator $urlValidator;
+    private SafeHttpFetcher $fetcher;
 
     public function __construct(
         IRequest $request,
         IAppDataFactory $appDataFactory,
         UrlValidator $urlValidator,
+        SafeHttpFetcher $fetcher,
     ) {
         parent::__construct(Application::APP_ID, $request);
         $this->appData = $appDataFactory->get(Application::APP_ID);
         $this->urlValidator = $urlValidator;
+        $this->fetcher = $fetcher;
     }
 
     #[NoAdminRequired]
@@ -178,35 +182,20 @@ class OgMetaController extends Controller {
             ? 'Mozilla/5.0 (compatible; TalkBrowserBot/1.0)'  // fxtwitter needs a non-browser UA
             : 'Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0';
 
-        // SSRF protection: validate the final URL (post-rewrite) before fetching.
-        if (!$this->urlValidator->validateExternalUrl($fetchUrl)) {
+        // SafeHttpFetcher validates this URL (post-rewrite) and every redirect
+        // target before requesting it, and stops reading at MAX_HTML_BYTES.
+        $result = $this->fetcher->fetch($fetchUrl, [
+            'Accept'          => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'Accept-Language' => 'en-US,en;q=0.5',
+            'User-Agent'      => $userAgent,
+        ], self::MAX_HTML_BYTES, self::FETCH_TIMEOUT);
+
+        if ($result === null || $result['body'] === '') {
             return null;
         }
 
-        $ctx = stream_context_create([
-            'http' => [
-                'method'          => 'GET',
-                'header'          => implode("\r\n", [
-                    'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-                    'Accept-Language: en-US,en;q=0.5',
-                    'User-Agent: ' . $userAgent,
-                ]),
-                'timeout'         => self::FETCH_TIMEOUT,
-                'follow_location' => 1,
-                'max_redirects'   => 5,
-            ],
-            'ssl' => [
-                'verify_peer'      => true,
-                'verify_peer_name' => true,
-            ],
-        ]);
-
-        $body = @file_get_contents($fetchUrl, false, $ctx);
-        if ($body === false || $body === '') {
-            return null;
-        }
-
-        return substr($body, 0, self::MAX_HTML_BYTES);
+        // Past the limit, keep the prefix: OG tags sit in <head>.
+        return $result['body'];
     }
 
     // -------------------------------------------------------------------------

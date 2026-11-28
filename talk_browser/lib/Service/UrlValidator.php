@@ -12,6 +12,11 @@ namespace OCA\TalkContentBrowser\Service;
  */
 class UrlValidator {
 
+    public function __construct(
+        private DnsResolver $dnsResolver,
+    ) {
+    }
+
     /**
      * Returns true if the URL is safe to fetch externally (public host, valid scheme).
      * Returns false if the URL targets a private/reserved/loopback address, or if
@@ -40,7 +45,7 @@ class UrlValidator {
         }
 
         // Task 1.3: Resolve hostname via DNS for A (IPv4) and AAAA (IPv6) records.
-        $ips = $this->resolveHostname($host);
+        $ips = $this->dnsResolver->resolve($host);
 
         // Task 1.5: DNS failure — block the request.
         if (empty($ips)) {
@@ -76,41 +81,5 @@ class UrlValidator {
             FILTER_VALIDATE_IP,
             FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE
         ) !== false;
-    }
-
-    /**
-     * Resolves a hostname to all of its IP addresses (A + AAAA records).
-     * Falls back to gethostbyname() for IPv4 if dns_get_record() is unavailable.
-     *
-     * Returns an empty array on resolution failure.
-     *
-     * @return string[]
-     */
-    private function resolveHostname(string $host): array {
-        $ips = [];
-
-        // Primary: dns_get_record() for both A and AAAA records.
-        if (function_exists('dns_get_record')) {
-            $records = @dns_get_record($host, DNS_A | DNS_AAAA);
-            if (is_array($records) && !empty($records)) {
-                foreach ($records as $record) {
-                    if (isset($record['ip'])) {
-                        $ips[] = $record['ip'];   // A record (IPv4)
-                    } elseif (isset($record['ipv6'])) {
-                        $ips[] = $record['ipv6']; // AAAA record (IPv6)
-                    }
-                }
-                return $ips;
-            }
-        }
-
-        // Fallback: gethostbyname() (IPv4 only).
-        // If resolution fails it returns the hostname unchanged — treat as failure.
-        $resolved = gethostbyname($host);
-        if ($resolved === $host) {
-            return []; // Resolution failed
-        }
-
-        return [$resolved];
     }
 }

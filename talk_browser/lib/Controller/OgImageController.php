@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\TalkContentBrowser\Controller;
 
 use OCA\TalkContentBrowser\AppInfo\Application;
+use OCA\TalkContentBrowser\Service\SafeHttpFetcher;
 use OCA\TalkContentBrowser\Service\UrlValidator;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -38,19 +39,23 @@ class OgImageController extends Controller {
     private const CACHE_TTL_EMPTY = 3600;   // 1 hour for "no OG image found" sentinels
     private const FETCH_TIMEOUT   = 10;     // seconds
     private const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MiB
+    private const MAX_HTML_BYTES  = 2 * 1024 * 1024; // 2 MiB — OG tags live in <head>
 
     private IAppData $appData;
     private UrlValidator $urlValidator;
+    private SafeHttpFetcher $fetcher;
 
     public function __construct(
         IRequest $request,
         IAppDataFactory $appDataFactory,
         UrlValidator $urlValidator,
+        SafeHttpFetcher $fetcher,
     ) {
         parent::__construct(Application::APP_ID, $request);
         // Get an app-scoped IAppData instance for talk_browser
         $this->appData = $appDataFactory->get(Application::APP_ID);
         $this->urlValidator = $urlValidator;
+        $this->fetcher = $fetcher;
     }
 
     #[NoAdminRequired]
@@ -198,35 +203,20 @@ class OgImageController extends Controller {
             ? 'Mozilla/5.0 (compatible; TalkBrowserBot/1.0)'
             : 'Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0';
 
-        // SSRF protection: validate the final URL (post-rewrite) before fetching.
-        if (!$this->urlValidator->validateExternalUrl($fetchUrl)) {
+        // SafeHttpFetcher validates this URL (post-rewrite) and every redirect
+        // target before requesting it, and stops reading at MAX_HTML_BYTES.
+        $result = $this->fetcher->fetch($fetchUrl, [
+            'Accept'          => $accept,
+            'Accept-Language' => 'en-US,en;q=0.5',
+            'User-Agent'      => $userAgent,
+        ], self::MAX_HTML_BYTES, self::FETCH_TIMEOUT);
+
+        if ($result === null || $result['body'] === '') {
             return null;
         }
 
-        $ctx = stream_context_create([
-            'http' => [
-                'method'          => 'GET',
-                'header'          => implode("\r\n", [
-                    'Accept: ' . $accept,
-                    'Accept-Language: en-US,en;q=0.5',
-                    'User-Agent: ' . $userAgent,
-                ]),
-                'timeout'         => self::FETCH_TIMEOUT,
-                'follow_location' => 1,
-                'max_redirects'   => 5,
-            ],
-            'ssl' => [
-                'verify_peer'      => true,
-                'verify_peer_name' => true,
-            ],
-        ]);
-
-        $body = @file_get_contents($fetchUrl, false, $ctx);
-        if ($body === false || $body === '') {
-            return null;
-        }
-
-        return $body;
+        // Past the limit, keep the prefix: OG tags sit in <head>.
+        return $result['body'];
     }
 
     /**
@@ -234,47 +224,21 @@ class OgImageController extends Controller {
      * Returns [bytes, mime] or [null, null].
      */
     private function fetchImage(string $url): array {
-        // SSRF protection: validate the OG image URL before fetching.
-        if (!$this->urlValidator->validateExternalUrl($url)) {
+        // SafeHttpFetcher validates this URL and every redirect target, and
+        // reads at most MAX_IMAGE_BYTES + 1 bytes.
+        $result = $this->fetcher->fetch($url, [
+            'Accept'     => 'image/*',
+            'User-Agent' => 'Mozilla/5.0 (compatible; NextcloudTalkBrowser/1.0)',
+        ], self::MAX_IMAGE_BYTES, self::FETCH_TIMEOUT);
+
+        if ($result === null || $result['body'] === '' || $result['exceeded']) {
             return [null, null];
         }
 
-        $ctx = stream_context_create([
-            'http' => [
-                'method'          => 'GET',
-                'header'          => implode("\r\n", [
-                    'Accept: image/*',
-                    'User-Agent: Mozilla/5.0 (compatible; NextcloudTalkBrowser/1.0)',
-                ]),
-                'timeout'         => self::FETCH_TIMEOUT,
-                'follow_location' => 1,
-                'max_redirects'   => 5,
-            ],
-            'ssl' => [
-                'verify_peer'      => true,
-                'verify_peer_name' => true,
-            ],
-        ]);
-
-        $body = @file_get_contents($url, false, $ctx);
-        if ($body === false || $body === '') {
-            return [null, null];
-        }
-
-        if (strlen($body) > self::MAX_IMAGE_BYTES) {
-            return [null, null];
-        }
-
-        // Derive MIME from $http_response_header if available
-        $mime = 'image/jpeg';
-        if (isset($http_response_header) && is_array($http_response_header)) {
-            foreach ($http_response_header as $h) {
-                if (stripos($h, 'Content-Type:') === 0) {
-                    $parts = explode(':', $h, 2);
-                    $mime  = strtolower(trim(explode(';', $parts[1])[0]));
-                    break;
-                }
-            }
+        // MIME comes from the final response only, never from a redirect hop.
+        $mime = strtolower(trim(explode(';', $result['contentType'])[0]));
+        if ($mime === '') {
+            $mime = 'image/jpeg';
         }
 
         // Only proxy raster images — reject non-image and scriptable SVG types
@@ -287,7 +251,7 @@ class OgImageController extends Controller {
             return [null, null];
         }
 
-        return [$body, $mime];
+        return [$result['body'], $mime];
     }
 
     // -------------------------------------------------------------------------
