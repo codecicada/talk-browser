@@ -1,4 +1,8 @@
-# Spec: OG Image Response Hardening
+# og-image-response-hardening Specification
+
+## Purpose
+
+Defines the response headers and content-type checks the OG image proxy applies, so a proxied image cannot run scripts or be rendered as a page.
 
 ## Requirements
 

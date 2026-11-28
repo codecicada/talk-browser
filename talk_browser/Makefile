@@ -30,7 +30,6 @@ release: check-version build
 		$(APP_ID)/lib \
 		$(APP_ID)/templates \
 		$(APP_ID)/js \
-		$(APP_ID)/css \
 		$(APP_ID)/img \
 		$(APP_ID)/l10n
 	@echo "Release archive written to ../$(APP_ID)-$(VERSION).zip"

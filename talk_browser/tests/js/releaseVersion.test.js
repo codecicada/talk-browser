@@ -41,7 +41,7 @@ function makeApp(infoVersion, packageVersion) {
 		encoding: 'utf8',
 		env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, BUILD_MARKER: marker },
 	})
-	return { run, marker }
+	return { root, app, run, marker }
 }
 
 afterEach(() => {
@@ -71,5 +71,26 @@ describe('make release', () => {
 		const result = run('release')
 		expect(result.status).not.toBe(0)
 		expect(existsSync(marker), 'npm ran, so the build started').toBe(false)
+	})
+
+	// Styles ship inside the JS bundle, so css/ is not a runtime folder. A
+	// stray, gitignored css/ in the working tree must not reach the archive.
+	it('archives exactly the runtime folders, leaving out a stray css/', () => {
+		const { root, app, run } = makeApp('1.0.13', '1.0.13')
+		for (const dir of ['lib', 'templates', 'js', 'img', 'l10n', 'css', 'src']) {
+			mkdirSync(join(app, dir), { recursive: true })
+			writeFileSync(join(app, dir, 'file.txt'), dir)
+		}
+
+		const result = run('release')
+		expect(result.status, result.stdout + result.stderr).toBe(0)
+
+		const zip = join(root, 'talk_browser-1.0.13.zip')
+		const listing = spawnSync('unzip', ['-Z1', zip], { encoding: 'utf8' })
+		expect(listing.status, listing.stderr).toBe(0)
+		const folders = [...new Set(listing.stdout.split('\n')
+			.map((entry) => entry.split('/')[1])
+			.filter(Boolean))].sort()
+		expect(folders).toEqual(['appinfo', 'img', 'js', 'l10n', 'lib', 'templates'])
 	})
 })

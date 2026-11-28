@@ -1,4 +1,10 @@
-## ADDED Requirements
+# url-routing Specification
+
+## Purpose
+
+Defines how the tab identifiers in the PHP routes and the frontend stay consistent, so every tab URL loads the matching tab.
+
+## Requirements
 
 ### Requirement: PHP route tab pattern matches frontend tab IDs
 The PHP route pattern for the `{tab}` segment in `appinfo/routes.php` SHALL accept exactly the same set of tab identifiers used by the frontend in `src/constants.js` TABS array and `src/App.vue` VALID_TABS array. The canonical tab IDs are: `overview`, `media`, `file`, `audio`, `voice`, `links`, `location`, `other`.

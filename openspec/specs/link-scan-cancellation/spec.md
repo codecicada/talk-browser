@@ -1,4 +1,10 @@
-## ADDED Requirements
+# link-scan-cancellation Specification
+
+## Purpose
+
+Defines how an in-flight link scan of a conversation is cancelled when the user switches conversation, so results from a stale scan never reach the view.
+
+## Requirements
 
 ### Requirement: Link scan cancellation on conversation switch
 The `loadLinks()` loop SHALL be cancelled when `reset()` is called. After cancellation, the loop MUST NOT write any further data to `items`, `linkMap`, `cursor`, or `hasMore`.

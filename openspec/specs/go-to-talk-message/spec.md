@@ -1,4 +1,10 @@
-# go-to-talk-message
+# go-to-talk-message Specification
+
+## Purpose
+
+Defines how a link card in the Links tab opens the external URL only from its title or icon, and offers a link back to the Talk message that shared it.
+
+## Requirements
 
 ### Requirement: Link card click is restricted to title and external icon
 The entire link card row SHALL NOT be a single clickable element. Only the title text and the external-link icon on the right SHALL open the external URL. Clicking on the thumbnail, description, bare URL display, or meta line SHALL have no navigation effect.

@@ -1,4 +1,10 @@
-## ADDED Requirements
+# browser-history-navigation Specification
+
+## Purpose
+
+Defines how Talk Browser records conversation and tab changes in the browser history, so the Back and Forward buttons restore the view the user was on.
+
+## Requirements
 
 ### Requirement: User navigations push browser history entries
 When the user selects a different conversation or switches to a different tab, the app SHALL call `window.history.pushState` (not `replaceState`) so that a new entry is added to the browser's history stack.

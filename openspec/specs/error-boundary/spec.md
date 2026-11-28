@@ -1,4 +1,10 @@
-## ADDED Requirements
+# error-boundary Specification
+
+## Purpose
+
+Defines how Talk Browser catches Vue rendering errors, shows a friendly fallback with a retry action instead of a blank page, and logs what went wrong.
+
+## Requirements
 
 ### Requirement: Global Vue error handler
 The application SHALL register a `Vue.config.errorHandler` before creating the root Vue instance. The handler SHALL log the error, the component instance, and the lifecycle info string to `console.error`.
