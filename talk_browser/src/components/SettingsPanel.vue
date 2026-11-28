@@ -22,7 +22,7 @@
 				<dt>{{ t('talk_browser', 'Licence') }}</dt>
 				<dd>{{ appLicence }}</dd>
 			</dl>
-			<a href="https://github.com/codecicada/talk_browser"
+			<a href="https://github.com/codecicada/talk-browser"
 				target="_blank"
 				rel="noopener noreferrer"
 				class="settings-panel__repo-link">

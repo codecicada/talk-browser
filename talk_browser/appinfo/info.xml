@@ -19,8 +19,8 @@ Talk Content Browser adds a dedicated page to Nextcloud where you can explore th
     <version>1.0.13</version>
     <licence>MIT</licence>
     <author mail="contact@codecicada.com" homepage="https://github.com/codecicada">Code Cicada</author>
-    <bugs>https://github.com/codecicada/talk_browser/issues</bugs>
-    <repository>https://github.com/codecicada/talk_browser</repository>
+    <bugs>https://github.com/codecicada/talk-browser/issues</bugs>
+    <repository>https://github.com/codecicada/talk-browser</repository>
     <category>social</category>
 
     <dependencies>
