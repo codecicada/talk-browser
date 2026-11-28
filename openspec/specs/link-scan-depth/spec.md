@@ -1,4 +1,8 @@
-# Spec: Link Scan Depth
+# link-scan-depth Specification
+
+## Purpose
+
+Defines how far the initial link scan reads back into chat history, and how the user loads older pages on demand.
 
 ## Requirements
 

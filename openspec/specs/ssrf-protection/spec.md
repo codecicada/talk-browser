@@ -1,3 +1,11 @@
+# ssrf-protection Specification
+
+## Purpose
+
+Defines how the OG proxy endpoints refuse URLs that resolve to private, loopback or reserved addresses, so the server cannot be used to reach internal hosts.
+
+## Requirements
+
 ### Requirement: Private IP range rejection
 The system SHALL reject any URL whose resolved IP address falls within private, reserved, or loopback ranges before making an outbound HTTP request. Specifically, the following ranges MUST be blocked: IPv4 loopback (127.0.0.0/8), IPv4 private (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16), IPv4 link-local (169.254.0.0/16), IPv4 reserved (0.0.0.0/8), IPv6 loopback (::1), and IPv6 link-local (fe80::/10).
 

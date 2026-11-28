@@ -1,4 +1,10 @@
-## ADDED Requirements
+# l10n-infrastructure Specification
+
+## Purpose
+
+Defines the localisation tooling for Talk Browser: the l10n folder layout, string extraction, compilation, make and npm targets, and the registry of dynamic strings.
+
+## Requirements
 
 ### Requirement: l10n directory structure
 The app SHALL have a `l10n/` directory at `talk_browser/l10n/` containing compiled translation files in the format expected by Nextcloud core.

@@ -1,4 +1,10 @@
-## ADDED Requirements
+# l10n-french Specification
+
+## Purpose
+
+Defines the French translation shipped with Talk Browser: the source translation file, its quality bar and the compiled JSON the app loads.
+
+## Requirements
 
 ### Requirement: French translation file
 The app SHALL ship a French (`fr`) translation covering all current translatable strings.

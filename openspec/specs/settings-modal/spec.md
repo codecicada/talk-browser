@@ -1,4 +1,10 @@
-## ADDED Requirements
+# settings-modal Specification
+
+## Purpose
+
+Defines the Talk Browser settings modal opened from the sidebar: the group conversation visibility toggle, its saved preference and the About section.
+
+## Requirements
 
 ### Requirement: Settings entry point in sidebar
 The app SHALL display a gear-icon button at the bottom of the sidebar navigation (in the `#footer` slot of `NcAppNavigation`). Clicking the button SHALL open a modal dialog (`NcDialog`) containing the settings panel.

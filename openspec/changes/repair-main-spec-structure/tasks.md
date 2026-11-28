@@ -15,24 +15,25 @@ Requirement and scenario text stays byte-for-byte unchanged.
   `grep -c '^### Requirement' openspec/specs/<id>/spec.md`; `git diff` of the
   file touches only the title, Purpose and Requirements header lines.
 
-- [ ] 1.1 `browser-history-navigation` (`## ADDED Requirements`, 5 requirements)
-- [ ] 1.2 `error-boundary` (`## ADDED Requirements`, 5)
-- [ ] 1.3 `go-to-talk-message` (title `# go-to-talk-message`, no section headers, 3)
-- [ ] 1.4 `l10n-french` (`## ADDED Requirements`, 3)
-- [ ] 1.5 `l10n-infrastructure` (`## ADDED Requirements`, 7)
-- [ ] 1.6 `link-scan-cancellation` (`## ADDED Requirements`, 3)
-- [ ] 1.7 `link-scan-depth` (title `# Spec: Link Scan Depth`, `## Requirements` without Purpose, 3)
-- [ ] 1.8 `og-image-response-hardening` (title `# Spec: …`, no Purpose, 4)
-- [ ] 1.9 `overview-file-mime-icons` (title `# Spec: …`, no Purpose, 1)
-- [ ] 1.10 `settings-modal` (`## ADDED Requirements`, 5)
-- [ ] 1.11 `ssrf-protection` (starts at `### Requirement:`, no title or headers, 5)
-- [ ] 1.12 `url-routing` (`## ADDED Requirements`, 2)
+- [x] 1.1 `browser-history-navigation` (`## ADDED Requirements`, 5 requirements)
+- [x] 1.2 `error-boundary` (`## ADDED Requirements`, 5)
+- [x] 1.3 `go-to-talk-message` (title `# go-to-talk-message`, no section headers, 3)
+- [x] 1.4 `l10n-french` (`## ADDED Requirements`, 3)
+- [x] 1.5 `l10n-infrastructure` (`## ADDED Requirements`, 7)
+- [x] 1.6 `link-scan-cancellation` (`## ADDED Requirements`, 3)
+- [x] 1.7 `link-scan-depth` (title `# Spec: Link Scan Depth`, `## Requirements` without Purpose, 3)
+- [x] 1.8 `og-image-response-hardening` (title `# Spec: …`, no Purpose, 4)
+- [x] 1.9 `overview-file-mime-icons` (title `# Spec: …`, no Purpose, 1)
+- [x] 1.10 `settings-modal` (`## ADDED Requirements`, 5)
+- [x] 1.11 `ssrf-protection` (starts at `### Requirement:`, no title or headers, 5)
+- [x] 1.12 `url-routing` (`## ADDED Requirements`, 2)
 
-- [ ] 1.13 Run `openspec validate --specs --strict` from the repo root.
+- [x] 1.13 Run `openspec validate --specs --strict` from the repo root.
   - tdd: no — validator run
   - Accept: 14 passed, 0 failed. If a requirement description over 500
     characters fails strict, record it here and stop: splitting a requirement
     is out of scope for this change.
+  - done: `Totals: 14 passed, 0 failed (14 items)`; `openspec list --specs` counts equal the grep counts for all 14 specs.
 
 ## 2. Release archive without css/
 

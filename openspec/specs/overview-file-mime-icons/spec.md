@@ -1,4 +1,8 @@
-# Spec: Overview File MIME Icons
+# overview-file-mime-icons Specification
+
+## Purpose
+
+Defines the per-MIME-type icons shown next to each file in the Overview tab's Files section, matching the Files tab.
 
 ## Requirements
 
