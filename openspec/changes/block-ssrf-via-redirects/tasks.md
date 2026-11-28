@@ -53,7 +53,7 @@ All commands run from `talk_browser/`. There is no local PHP, so run it through 
 
 ## 4. Controllers use the fetcher
 
-- [ ] 4.1 Write `talk_browser/tests/php/Controller/OgImageProxyTest.php`. It builds `OgImageController` with a fake `IAppDataFactory`, a mocked `IClientService` and the real fetcher and validator, then calls `proxy()`. Cases, all with status checks:
+- [x] 4.1 Write `talk_browser/tests/php/Controller/OgImageProxyTest.php`. It builds `OgImageController` with a fake `IAppDataFactory`, a mocked `IClientService` and the real fetcher and validator, then calls `proxy()`. Cases, all with status checks:
   - the page redirects to `127.0.0.1`: 204
   - `og:image` redirects to `10.0.0.5`: 204
   - SVG behind a redirect declaring `image/png`: 204
@@ -64,18 +64,22 @@ All commands run from `talk_browser/`. There is no local PHP, so run it through 
   Verify: `PHPUNIT --filter OgImageProxyTest` fails against the current controller.
   - tdd: yes — proves the endpoint, not just the service
   - Acceptance: covers the new `og-image-response-hardening` scenarios and the image-proxy redirect scenarios
-- [ ] 4.2 Change `talk_browser/lib/Controller/OgImageController.php`: inject `SafeHttpFetcher`. Rewrite `fetchUrl` (2 MiB prefix) and `fetchImage` (reject when `exceeded`, MIME from `contentType`, keep the `image/` and `image/svg` checks) on top of it. Delete the `stream_context_create` code. Verify: `PHPUNIT --filter OgImage` is green.
+  - red: `PHPUNIT --filter OgImageProxyTest` → `8 failures`, e.g. `testPageRedirectToLoopbackIsBlocked: Failed asserting that two arrays are identical` (the controller bypassed the injected client)
+- [x] 4.2 Change `talk_browser/lib/Controller/OgImageController.php`: inject `SafeHttpFetcher`. Rewrite `fetchUrl` (2 MiB prefix) and `fetchImage` (reject when `exceeded`, MIME from `contentType`, keep the `image/` and `image/svg` checks) on top of it. Delete the `stream_context_create` code. Verify: `PHPUNIT --filter OgImage` is green.
   - tdd: yes — 4.1 is the red
+  - red: see 4.1 (green after: `OK (70 tests, 110 assertions)`)
   - Acceptance: the Twitter rewrite and User-Agent logic are unchanged
-- [ ] 4.3 Write `talk_browser/tests/php/Controller/OgMetaProxyTest.php` with the same wiring. Cases:
+- [x] 4.3 Write `talk_browser/tests/php/Controller/OgMetaProxyTest.php` with the same wiring. Cases:
   - a redirect to `169.254.169.254` gives `{"title":null,"description":null}`
   - 3 MiB of HTML with `og:title` in the first 1 MiB gives that title, with ≤ 2 MiB + 8 KiB read
 
   Verify: `PHPUNIT --filter OgMetaProxyTest` fails against the current controller.
   - tdd: yes — proves the meta endpoint
   - Acceptance: covers the meta-proxy redirect scenario and "Page HTML read is bounded"
-- [ ] 4.4 Change `talk_browser/lib/Controller/OgMetaController.php`: inject `SafeHttpFetcher` and rewrite `fetchUrl` on top of it, with the 2 MiB prefix. Delete the `stream_context_create` code. Verify: `PHPUNIT --filter OgMeta` is green.
+  - red: `PHPUNIT --filter OgMetaProxyTest` → `3 failures`, e.g. `testLargePageIsReadOnlyUpToLimit: Failed asserting that null is identical to 'Early title'`
+- [x] 4.4 Change `talk_browser/lib/Controller/OgMetaController.php`: inject `SafeHttpFetcher` and rewrite `fetchUrl` on top of it, with the 2 MiB prefix. Delete the `stream_context_create` code. Verify: `PHPUNIT --filter OgMeta` is green.
   - tdd: yes — 4.3 is the red
+  - red: see 4.3 (green after: `OK (73 tests, 118 assertions)`)
   - Acceptance: `grep -rn "file_get_contents\|stream_context_create" lib/` prints nothing
 
 ## 5. Integration checks
