@@ -1,18 +1,18 @@
 ## 1. Workflow
 
-- [ ] 1.1 Create `.github/workflows/ci.yml` with `name: CI`, triggers `push` (branches `main`) and `pull_request` (branches `main`), and the `lint` job: `ubuntu-latest`, `defaults.run.working-directory: talk_browser`, `actions/checkout@v4`, `actions/setup-node@v4` (Node 20, npm cache keyed on `talk_browser/package-lock.json`), `npm ci`, `npm run lint`.
+- [x] 1.1 Create `.github/workflows/ci.yml` with `name: CI`, triggers `push` (branches `main`) and `pull_request` (branches `main`), and the `lint` job: `ubuntu-latest`, `defaults.run.working-directory: talk_browser`, `actions/checkout@v4`, `actions/setup-node@v4` (Node 20, npm cache keyed on `talk_browser/package-lock.json`), `npm ci`, `npm run lint`.
   - tdd: no — workflow configuration; no unit test can fail first
   - verify: `actionlint .github/workflows/ci.yml` prints nothing
   - accept: `lint` job exists, no `needs:`, no `if:`
-- [ ] 1.2 Add the `build` job to `.github/workflows/ci.yml`: same setup as `lint`, last step `npm run build`.
+- [x] 1.2 Add the `build` job to `.github/workflows/ci.yml`: same setup as `lint`, last step `npm run build`.
   - tdd: no — workflow configuration
   - verify: `actionlint .github/workflows/ci.yml` prints nothing
   - accept: `build` runs on both events, no `needs:`
-- [ ] 1.3 Add the `test-js` job to `.github/workflows/ci.yml`: same setup as `lint`, last step `npm test`.
+- [x] 1.3 Add the `test-js` job to `.github/workflows/ci.yml`: same setup as `lint`, last step `npm test`.
   - tdd: no — workflow configuration
   - verify: `actionlint .github/workflows/ci.yml` prints nothing
   - accept: `test-js` runs on both events, no `needs:`
-- [ ] 1.4 Add the `test-php` job to `.github/workflows/ci.yml`: `strategy.fail-fast: false`, `matrix.php: ['8.1', '8.4']`, `name: test-php (${{ matrix.php }})`, `shivammathur/setup-php@v2` with `php-version: ${{ matrix.php }}` and `tools: composer`, then `composer install --no-interaction --no-progress`, then `vendor/bin/phpunit`.
+- [x] 1.4 Add the `test-php` job to `.github/workflows/ci.yml`: `strategy.fail-fast: false`, `matrix.php: ['8.1', '8.4']`, `name: test-php (${{ matrix.php }})`, `shivammathur/setup-php@v2` with `php-version: ${{ matrix.php }}` and `tools: composer`, then `composer install --no-interaction --no-progress`, then `vendor/bin/phpunit`.
   - tdd: no — workflow configuration
   - verify: `actionlint .github/workflows/ci.yml` prints nothing
   - accept: two matrix entries, no Nextcloud server step, no `needs:`
