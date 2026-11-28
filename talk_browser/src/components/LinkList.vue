@@ -1,91 +1,87 @@
 <template>
 	<div class="link-list">
-		<NcEmptyContent
-			v-if="!loading && filtered.length === 0"
+		<NcEmptyContent v-if="!loading && filtered.length === 0"
 			:name="emptyTitle"
-			:description="emptyDescription"
-		>
+			:description="emptyDescription">
 			<template #icon>
 				<span class="icon-link" />
 			</template>
 		</NcEmptyContent>
 
 		<ul v-else class="link-list__items">
-		<li
-			v-for="item in filtered"
-			:key="item.id"
-			:data-id="item.id"
-			class="link-list__item"
-		>
-			<!-- Outer div is non-interactive; only the title anchor and open-icon anchor navigate -->
-			<div class="link-list__link">
-				<!-- OG image thumbnail (fetched via XHR blob); falls back to link SVG icon — non-interactive -->
-				<img
-					v-if="ogBlobUrls[item.id]"
-					:src="ogBlobUrls[item.id]"
-					alt=""
-					class="link-list__og-thumb"
-					loading="lazy"
-				/>
-				<svg v-else class="link-list__link-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-					<path fill="currentColor" d="M10.59 13.41c.41.39.41 1.03 0 1.42c-.39.41-1.03.41-1.42 0a5.003 5.003 0 0 1 0-7.07l3.54-3.54a5.003 5.003 0 0 1 7.07 0a5.003 5.003 0 0 1 0 7.07l-1.49 1.49c.01-.82-.12-1.64-.4-2.42l.47-.48a2.982 2.982 0 0 0 0-4.24a2.982 2.982 0 0 0-4.24 0l-3.53 3.53a2.982 2.982 0 0 0 0 4.24m2.82-4.24c.39-.41 1.03-.41 1.42 0a5.003 5.003 0 0 1 0 7.07l-3.54 3.54a5.003 5.003 0 0 1-7.07 0a5.003 5.003 0 0 1 0-7.07l1.49-1.49c-.01.82.12 1.64.4 2.43l-.47.47a2.982 2.982 0 0 0 0 4.24a2.982 2.982 0 0 0 4.24 0l3.53-3.53a2.982 2.982 0 0 0 0-4.24a.973.973 0 0 1 0-1.42Z"/>
-				</svg>
+			<li v-for="item in filtered"
+				:key="item.id"
+				:data-id="item.id"
+				class="link-list__item">
+				<!-- Outer div is non-interactive; only the title anchor and open-icon anchor navigate -->
+				<div class="link-list__link">
+					<!-- OG image thumbnail (fetched via XHR blob); falls back to link SVG icon — non-interactive -->
+					<img v-if="ogBlobUrls[item.id]"
+						:src="ogBlobUrls[item.id]"
+						alt=""
+						class="link-list__og-thumb"
+						loading="lazy" />
+					<svg v-else
+						class="link-list__link-icon"
+						viewBox="0 0 24 24"
+						aria-hidden="true"
+						focusable="false">
+						<path fill="currentColor" d="M10.59 13.41c.41.39.41 1.03 0 1.42c-.39.41-1.03.41-1.42 0a5.003 5.003 0 0 1 0-7.07l3.54-3.54a5.003 5.003 0 0 1 7.07 0a5.003 5.003 0 0 1 0 7.07l-1.49 1.49c.01-.82-.12-1.64-.4-2.42l.47-.48a2.982 2.982 0 0 0 0-4.24a2.982 2.982 0 0 0-4.24 0l-3.53 3.53a2.982 2.982 0 0 0 0 4.24m2.82-4.24c.39-.41 1.03-.41 1.42 0a5.003 5.003 0 0 1 0 7.07l-3.54 3.54a5.003 5.003 0 0 1-7.07 0a5.003 5.003 0 0 1 0-7.07l1.49-1.49c-.01.82.12 1.64.4 2.43l-.47.47a2.982 2.982 0 0 0 0 4.24a2.982 2.982 0 0 0 4.24 0l3.53-3.53a2.982 2.982 0 0 0 0-4.24a.973.973 0 0 1 0-1.42Z" />
+					</svg>
 
-				<div class="link-list__info">
-					<!-- Title anchor: opens external URL -->
-					<a
-						:href="safeUrl(item.url) || '#'"
-						target="_blank"
-						rel="noopener noreferrer"
-						class="link-list__title"
-					>
-						{{ resolvedTitle(item) }}
-						<span v-if="item.count > 1" class="link-list__count" :title="t('talk_browser', '{count} times shared', { count: item.count })">
-							&times;{{ item.count }}
-						</span>
-					</a>
-					<span
-						v-if="resolvedDescription(item)"
-						class="link-list__description"
-					>{{ resolvedDescription(item) }}</span>
-					<span class="link-list__url">{{ item.url }}</span>
-					<span class="link-list__meta">
-						{{ item.actorDisplayName }}
-						&middot;
-						{{ formatDate(item.timestamp) }}
-						&middot;
-						<!-- Go to message: navigates to the Talk conversation at the exact message -->
-						<a
-							:href="generateUrl('/call/' + item.conversationToken) + '#message_' + item.messageId"
+					<div class="link-list__info">
+						<!-- Title anchor: opens external URL -->
+						<a :href="safeUrl(item.url) || '#'"
 							target="_blank"
 							rel="noopener noreferrer"
-							class="link-list__goto"
-						>{{ t('talk_browser', 'Go to message') }}</a>
-					</span>
-				</div>
+							class="link-list__title">
+							{{ resolvedTitle(item) }}
+							<span v-if="item.count > 1" class="link-list__count" :title="t('talk_browser', '{count} times shared', { count: item.count })">
+								&times;{{ item.count }}
+							</span>
+						</a>
+						<span v-if="resolvedDescription(item)"
+							class="link-list__description">{{ resolvedDescription(item) }}</span>
+						<span class="link-list__url">{{ item.url }}</span>
+						<span class="link-list__meta">
+							{{ item.actorDisplayName }}
+							&middot;
+							{{ formatDate(item.timestamp) }}
+							&middot;
+							<!-- Go to message: navigates to the Talk conversation at the exact message -->
+							<a :href="generateUrl('/call/' + item.conversationToken) + '#message_' + item.messageId"
+								target="_blank"
+								rel="noopener noreferrer"
+								class="link-list__goto">{{ t('talk_browser', 'Go to message') }}</a>
+						</span>
+					</div>
 
-				<!-- External icon anchor: also opens external URL -->
-				<a
-					:href="safeUrl(item.url) || '#'"
-					target="_blank"
-					rel="noopener noreferrer"
-					class="link-list__open-icon-link"
-					:aria-label="t('talk_browser', 'Open link in new tab')"
-				>
-					<span class="icon-external link-list__open-icon" aria-hidden="true" />
-				</a>
-			</div>
-		</li>
+					<!-- External icon anchor: also opens external URL -->
+					<a :href="safeUrl(item.url) || '#'"
+						target="_blank"
+						rel="noopener noreferrer"
+						class="link-list__open-icon-link"
+						:aria-label="t('talk_browser', 'Open link in new tab')">
+						<span class="icon-external link-list__open-icon" aria-hidden="true" />
+					</a>
+				</div>
+			</li>
 		</ul>
 
-		<div v-if="loading" class="link-list__loading" role="status" aria-live="polite">
+		<div v-if="loading"
+			class="link-list__loading"
+			role="status"
+			aria-live="polite">
 			<NcLoadingIcon :size="32" aria-hidden="true" />
 			<span class="link-list__scan-note">
 				{{ t('talk_browser', 'Scanning message history for links…') }}
 			</span>
 		</div>
 
-		<div v-else-if="loadingMore" class="link-list__loading" role="status" aria-live="polite">
+		<div v-else-if="loadingMore"
+			class="link-list__loading"
+			role="status"
+			aria-live="polite">
 			<NcLoadingIcon :size="32" aria-hidden="true" />
 			<span class="link-list__scan-note">
 				{{ t('talk_browser', 'Scanning more history…') }}

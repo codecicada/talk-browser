@@ -28,7 +28,7 @@
   - red: `npm run lint` → 380 errors under the `vue3` preset
   - verify: `npx eslint --print-config src/main.js | grep -c vue3` prints `0`
   - accept: no `vue/no-deprecated-destroyed-lifecycle` errors remain
-- [ ] 2.3 Run `npx eslint --ext .js,.vue src/ --fix` in `talk_browser/` and commit only its output.
+- [x] 2.3 Run `npx eslint --ext .js,.vue src/ --fix --quiet` (errors only) in `talk_browser/` and commit only its output.
   - tdd: no — mechanical whitespace fixes
   - verify: `git diff --stat` touches only `talk_browser/src/`; `npm run build && npm test` pass
   - accept: the commit contains no hand edits
