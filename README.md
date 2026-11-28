@@ -1,21 +1,60 @@
-# Talk Browser
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="talk_browser/img/app.svg">
+    <img src="talk_browser/img/app-dark.svg" alt="Talk Browser logo" width="96" height="96">
+  </picture>
+</p>
 
-A Nextcloud app that lets you browse the content shared in any Talk conversation — grouped by type.
+<h1 align="center">Talk Browser</h1>
 
-**Tabs:** Overview · Images & Video · Files · Audio · Voice notes · Links · Locations · Other
+<p align="center">
+  A Nextcloud app to browse everything shared in a Talk conversation, grouped by type.
+</p>
 
-Each tab has a search field. Defaults to the **Note to Self** conversation on load.
+<p align="center">
+  <a href="https://github.com/codecicada/talk-browser/actions/workflows/ci.yml"><img src="https://github.com/codecicada/talk-browser/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/Nextcloud-29%E2%80%9334-0082c9?logo=nextcloud&logoColor=white" alt="Nextcloud 29–34">
+  <img src="https://img.shields.io/badge/PHP-%E2%89%A5%208.1-777bb4?logo=php&logoColor=white" alt="PHP ≥ 8.1">
+</p>
 
 ---
+
+## Features
+
+- **Tabs per content type:** Overview · Images & Video · Files · Audio · Voice notes · Links · Locations · Other
+- **Search and sort** in every tab (by date, name, size, or for links, how often they were shared)
+- **Link previews:** title, description and image for shared URLs, fetched through a server-side proxy with SSRF protection and a 7-day cache
+- **Open any item** directly, or for links, jump to the message in Talk that shared it
+- **Shareable URLs:** `/apps/talk_browser/{token}/{tab}` opens a conversation on a given tab, and the browser back/forward buttons work
+- **Note to Self by default:** opens on your Note to Self conversation; group conversations can be shown or hidden in the settings
+- **Translations:** English and French
 
 ## Requirements
 
-- Docker & Docker Compose
-- Node.js ≥ 20 + npm ≥ 9 (on the host, for frontend builds)
+- Nextcloud 29 to 34
+- PHP 8.1 or newer
+- [Nextcloud Talk](https://apps.nextcloud.com/apps/spreed) (`spreed`) installed and enabled
+
+## Installation
+
+The app is not on the Nextcloud App Store. Each release is published as a zip on the [GitHub releases page](https://github.com/codecicada/talk-browser/releases).
+
+1. Download `talk_browser-X.Y.Z.zip` from the latest release.
+2. Extract it into your Nextcloud `custom_apps/` folder, so the app lives at `custom_apps/talk_browser/`.
+3. Enable it: `php occ app:enable talk_browser` (or from the Apps page).
+4. Open **Talk Browser** from the top navigation bar.
+
+[RELEASING.md](RELEASING.md) covers building a release, upgrading and rolling back.
 
 ---
 
-## Dev setup
+## Development
+
+### Requirements
+
+- Docker and Docker Compose
+- Node.js ≥ 20 and npm ≥ 9 on the host, for frontend builds
+- Composer, only to run the PHP tests
 
 ### 1. Start Nextcloud
 
@@ -23,19 +62,19 @@ Each tab has a search field. Defaults to the **Note to Self** conversation on lo
 docker compose up -d
 ```
 
-Nextcloud will be available at **http://localhost:8080** after ~60 s (first boot runs the installer).
+Nextcloud is available at **http://localhost:8080** after about 60 s (the first boot runs the installer).
 
-Credentials: `admin` / `admin`
+Local dev credentials: `admin` / `admin`
 
-### 2. First-boot setup (one-off after each `docker compose down -v`)
+### 2. First-boot setup (once after each `docker compose down -v`)
 
 ```bash
 ./first-boot.sh
 ```
 
-This script waits for Nextcloud to finish installing, then installs Talk (spreed) and enables the `talk_browser` app.
+The script waits for Nextcloud to finish installing, then installs Talk (`spreed`) and enables the `talk_browser` app.
 
-> **Important:** `spreed` must be installed **before** `talk_browser` is enabled, or the Talk API will not be available. `first-boot.sh` handles the correct order automatically.
+> **Important:** `spreed` must be installed **before** `talk_browser` is enabled, or the Talk API is not available. `first-boot.sh` does them in the right order.
 
 ### 3. Build the frontend
 
@@ -45,7 +84,7 @@ npm install
 npm run watch   # or: npm run build for a one-shot production build
 ```
 
-Webpack rebuilds `js/` on every save in `src/`. After building, sync the compiled output into the running container:
+Webpack rebuilds `js/` on every save in `src/`. After a build, copy the output into the running container:
 
 ```bash
 ./sync-app.sh
@@ -55,73 +94,43 @@ Then hard-refresh the browser (Ctrl+Shift+R).
 
 ### 4. Open the app
 
-Navigate to **http://localhost:8080/apps/talk_browser**
+Go to **http://localhost:8080/apps/talk_browser**. The app also appears in the Nextcloud top navigation bar.
 
-The app also appears as an entry in the Nextcloud top navigation bar.
+### Syncing changes
 
----
-
-## Syncing changes
-
-Because the app is served from a Docker **named volume** (not a direct bind mount), changes to PHP files, templates, or `info.xml` on the host are **not** automatically reflected in the container. Run:
+The app is served from a Docker **named volume**, not a bind mount. Changes to PHP files, templates or `info.xml` on the host do **not** reach the container on their own. Run:
 
 ```bash
 ./sync-app.sh
 ```
 
-This copies `appinfo/`, `lib/`, `templates/`, `img/`, `js/`, and `css/` into the container.
+It copies `appinfo/`, `lib/`, `templates/`, `img/`, `js/`, `css/` and `l10n/` into the container, then runs `occ maintenance:repair` so `info.xml` changes are picked up.
 
----
+### Tests and lint
 
-## Project structure
-
-```
-talk-browser/                           # repository root
-├── docker-compose.yml                  # Nextcloud 31 + MariaDB + fix-perms init container
-├── docker/
-│   ├── apache/
-│   │   └── apps-dev.conf               # Apache alias for /apps-dev static asset serving
-│   └── hooks/
-│       ├── post-installation/          # runs once on first boot (occ config + apps.config.php)
-│       └── before-starting/            # runs on every start (re-applies apps.config.php)
-├── first-boot.sh                       # one-off setup: install Talk + enable app
-├── sync-app.sh                         # copy host source into container named volume
-└── talk_browser/                       # the Nextcloud app
-    ├── appinfo/
-    │   ├── info.xml                    # app manifest
-    │   └── routes.php                  # page route → PageController
-    ├── lib/
-    │   ├── AppInfo/Application.php     # app bootstrapper
-    │   └── Controller/PageController.php  # serves the SPA shell
-    ├── templates/main.php              # PHP shell: loads compiled JS
-    ├── img/app.svg                     # navigation icon
-    ├── src/
-    │   ├── main.js                     # Vue 2.7 entry point
-    │   ├── App.vue                     # root component & state orchestration
-    │   ├── constants.js                # tab definitions, conversation type enums
-    │   ├── api/talk.js                 # Talk OCS REST API helpers
-    │   ├── utils/
-    │   │   └── url.js                  # safeUrl(), safeWebdavUrl(), safeFileId() helpers
-    │   ├── composables/
-    │   │   ├── useConversations.js     # load conversations, default to Note to Self
-    │   │   └── useSharedItems.js       # paginated shared items + link extraction
-    │   └── components/
-    │       ├── ConversationPicker.vue  # sidebar conversation list
-    │       ├── ContentTabs.vue         # tab bar + per-tab search input
-    │       ├── OverviewPanel.vue       # grouped summary of all content types
-    │       ├── MediaGallery.vue        # image/video thumbnail grid
-    │       ├── FileList.vue            # file list with mime icons & sizes
-    │       ├── AudioList.vue           # HTML5 audio player per item (audio + voice)
-    │       ├── LinkList.vue            # extracted URLs from message history
-    │       └── GenericList.vue         # locations, Deck cards, other rich objects
-    ├── package.json
-    ├── webpack.config.js               # @nextcloud/webpack-vue-config base
-    └── .eslintrc.js
+```bash
+cd talk_browser
+npm run lint          # ESLint on src/
+npm test              # Vitest (tests/js/)
+composer install
+vendor/bin/phpunit    # PHPUnit (tests/php/)
 ```
 
----
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, build, the JS tests and the PHP tests on every push and pull request to `main`.
 
-## Useful commands
+### Translations
+
+Strings are extracted with Nextcloud's `translationtool.phar`:
+
+```bash
+cd talk_browser
+make l10n-extract   # update translationfiles/templates/talk_browser.pot
+make l10n-compile   # compile translationfiles/<lang>/*.po into l10n/<lang>.json and .js
+```
+
+Labels defined in `src/constants.js` must also be listed in `src/l10n-strings.js` so the extraction tool finds them.
+
+### Useful commands
 
 | Task | Command |
 |------|---------|
@@ -135,32 +144,82 @@ talk-browser/                           # repository root
 | Watch frontend | `cd talk_browser && npm run watch` |
 | Production JS build | `cd talk_browser && npm run build` |
 | Lint frontend | `cd talk_browser && npm run lint` |
+| JS tests | `cd talk_browser && npm test` |
+| Check versions agree | `make -C talk_browser check-version` |
+| Build release zip | `cd talk_browser && make release` |
 
 ---
 
-## Architecture notes
+## Project structure
 
-### Named volume for `/apps-dev`
-
-The Nextcloud Docker image populates `/var/www/html` via `rsync` on first boot. Mounting a bind mount inside that path causes rsync to fail. The app is therefore mounted outside at `/apps-dev`.
-
-Nextcloud requires the writable apps path to be owned by `www-data` (uid 33). A bind mount from the host is always owned by `root:root` inside the container. To fix this, a one-shot `fix-perms` init container runs `chown 33:33 /apps-dev` before Nextcloud starts, writing to a **named volume** shared with the `nextcloud` service.
-
-The trade-off: host file changes are not automatically visible inside the container. Use `./sync-app.sh` to push changes.
-
-### Apache alias for static assets
-
-The app lives at `/apps-dev/` which is outside Apache's DocumentRoot (`/var/www/html`). A static config file (`docker/apache/apps-dev.conf`) is bind-mounted directly into `/etc/apache2/conf-enabled/` so Apache can serve JS/CSS from that path on every restart without requiring root access from a hook script.
-
-### `apps.config.php` override
-
-Nextcloud ships a bundled `apps.config.php` that hardcodes `apps_paths` to `[apps, custom_apps]`. This file loads **after** `config.php` and wins for array keys. The `before-starting` Docker hook overwrites it on every container start to include `/apps-dev` as a writable apps path.
+```
+talk-browser/                           # repository root
+├── .github/workflows/ci.yml            # lint, build, JS and PHP tests
+├── docker-compose.yml                  # Nextcloud 31 + MariaDB + fix-perms init container
+├── docker/
+│   ├── apache/apps-dev.conf            # Apache alias for /apps-dev static asset serving
+│   ├── config.php                      # reference dev config (debug, log level)
+│   └── hooks/
+│       ├── pre-installation/           # no-op, kept as a placeholder
+│       ├── post-installation/          # runs once on first boot (occ config + apps.config.php)
+│       └── before-starting/            # runs on every start (re-applies apps.config.php)
+├── first-boot.sh                       # one-off setup: install Talk + enable app
+├── sync-app.sh                         # copy host source into container named volume
+├── RELEASING.md                        # release, install, upgrade and rollback
+├── openspec/                           # specifications and change history
+└── talk_browser/                       # the Nextcloud app
+    ├── appinfo/
+    │   ├── info.xml                    # app manifest
+    │   └── routes.php                  # SPA routes + /api/og-image and /api/og-meta
+    ├── lib/
+    │   ├── AppInfo/Application.php     # app bootstrapper
+    │   ├── Controller/
+    │   │   ├── PageController.php      # serves the SPA shell
+    │   │   ├── OgImageController.php   # proxies and caches link preview images
+    │   │   └── OgMetaController.php    # proxies and caches link titles and descriptions
+    │   └── Service/UrlValidator.php    # SSRF guard for the proxies
+    ├── templates/main.php              # PHP shell: loads compiled JS
+    ├── img/
+    │   ├── app.svg                     # navigation icon (white, for dark headers)
+    │   └── app-dark.svg                # navigation icon (black, for light backgrounds)
+    ├── src/
+    │   ├── main.js                     # Vue 2.7 entry point
+    │   ├── App.vue                     # root component and state orchestration
+    │   ├── constants.js                # tab definitions, sort options, conversation types
+    │   ├── l10n-strings.js             # explicit t() calls for extraction
+    │   ├── api/talk.js                 # Talk OCS REST API helpers
+    │   ├── utils/                      # url.js, sort.js, concurrency.js
+    │   ├── composables/
+    │   │   ├── useConversations.js     # load conversations, default to Note to Self
+    │   │   ├── useSharedItems.js       # paginated shared items + link extraction
+    │   │   └── useListBehavior.js      # shared search and sort logic for lists
+    │   └── components/
+    │       ├── ConversationPicker.vue  # sidebar conversation list
+    │       ├── ContentTabs.vue         # tab bar, per-tab search and sort
+    │       ├── OverviewPanel.vue       # grouped summary of all content types
+    │       ├── MediaGallery.vue        # image/video thumbnail grid
+    │       ├── FileList.vue            # file list with mime icons and sizes
+    │       ├── AudioList.vue           # HTML5 audio player per item (audio + voice)
+    │       ├── LinkList.vue            # URLs from message history, with previews
+    │       ├── GenericList.vue         # locations, Deck cards, other rich objects
+    │       ├── SettingsPanel.vue       # view options and about
+    │       └── ErrorBoundary.vue       # catches render errors in the main view
+    ├── l10n/                           # compiled translations
+    ├── translationfiles/               # .pot template and .po sources
+    ├── tests/                          # js/ (Vitest) and php/ (PHPUnit)
+    ├── scripts/check-version.js        # info.xml and package.json must agree
+    ├── Makefile                        # build, release, l10n targets
+    ├── package.json
+    ├── composer.json
+    ├── webpack.config.js               # @nextcloud/webpack-vue-config base
+    └── .eslintrc.js
+```
 
 ---
 
 ## How it works
 
-All Talk interaction is done **client-side** via the Talk OCS REST API. Because the Vue app runs inside an authenticated Nextcloud session, `@nextcloud/axios` injects the CSRF token automatically — no separate authentication is needed.
+Talk content is read **client-side** through the Talk OCS REST API. The Vue app runs inside an authenticated Nextcloud session, so `@nextcloud/axios` adds the CSRF token on its own; no separate authentication is needed.
 
 | Content type | API source |
 |---|---|
@@ -171,12 +230,34 @@ All Talk interaction is done **client-side** via the Talk OCS REST API. Because 
 | Voice notes | `GET /ocs/…/chat/{token}/share?objectType=voice` |
 | Locations | `GET /ocs/…/chat/{token}/share?objectType=location` |
 | Other | `GET /ocs/…/chat/{token}/share?objectType=other` |
-| **Links** | Full message history scan + client-side URL regex |
+| **Links** | Message history scan + client-side URL regex |
 
 Pagination uses the `X-Chat-Last-Given` response header as a cursor.
 
+Link previews are the one server-side part. Nextcloud's Content Security Policy only allows images from the same origin, so the app fetches OpenGraph data on the server: `/api/og-image` returns the preview image and `/api/og-meta` returns the title and description as JSON. Both validate the target URL against private and reserved addresses before fetching, and cache results in app data for 7 days.
+
 ---
 
-## Releasing
+## Architecture notes
 
-See [RELEASING.md](RELEASING.md): version bump, `make release`, tagging, the GitHub release, and installing on a Nextcloud server.
+### Named volume for `/apps-dev`
+
+The Nextcloud Docker image fills `/var/www/html` with `rsync` on first boot. A bind mount inside that path makes rsync fail, so the app is mounted outside it, at `/apps-dev`.
+
+Nextcloud requires the writable apps path to be owned by `www-data` (uid 33). A bind mount from the host is always owned by `root:root` inside the container. To fix this, a one-shot `fix-perms` init container runs `chown 33:33 /apps-dev` before Nextcloud starts, writing to a **named volume** shared with the `nextcloud` service.
+
+The trade-off: host file changes are not visible inside the container until you run `./sync-app.sh`.
+
+### Apache alias for static assets
+
+The app lives at `/apps-dev/`, outside Apache's DocumentRoot (`/var/www/html`). A static config file (`docker/apache/apps-dev.conf`) is bind-mounted into `/etc/apache2/conf-enabled/`, so Apache serves JS and CSS from that path on every restart without a hook script needing root.
+
+### `apps.config.php` override
+
+Nextcloud ships a bundled `apps.config.php` that hardcodes `apps_paths` to `[apps, custom_apps]`. This file loads **after** `config.php` and wins for array keys. The `before-starting` Docker hook overwrites it on every container start to add `/apps-dev` as a writable apps path.
+
+---
+
+## License
+
+See [LICENSE](LICENSE).
