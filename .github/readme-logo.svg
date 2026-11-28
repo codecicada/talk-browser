@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- README logo: the app icon glyph (talk_browser/img/app.svg) in white on a
+       Nextcloud-blue tile, so it shows on both light and dark GitHub themes. -->
+  <rect width="128" height="128" rx="28" fill="#0082c9"/>
+  <path fill="#fff" fill-rule="evenodd" transform="translate(14.8 15.8) scale(4.1)" d="M20.008 16.111A9.5 9.5 0 1 0 15.971 19.63L21.5 22z M8.8 6.9h1.9a.9.9 0 0 1 .9.9v1.9a.9.9 0 0 1-.9.9h-1.9a.9.9 0 0 1-.9-.9v-1.9a.9.9 0 0 1 .9-.9z M13.3 6.9h1.9a.9.9 0 0 1 .9.9v1.9a.9.9 0 0 1-.9.9h-1.9a.9.9 0 0 1-.9-.9v-1.9a.9.9 0 0 1 .9-.9z M8.8 11.4h1.9a.9.9 0 0 1 .9.9v1.9a.9.9 0 0 1-.9.9h-1.9a.9.9 0 0 1-.9-.9v-1.9a.9.9 0 0 1 .9-.9z M13.3 11.4h1.9a.9.9 0 0 1 .9.9v1.9a.9.9 0 0 1-.9.9h-1.9a.9.9 0 0 1-.9-.9v-1.9a.9.9 0 0 1 .9-.9z"/>
+</svg>
