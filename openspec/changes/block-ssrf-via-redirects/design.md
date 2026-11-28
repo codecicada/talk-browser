@@ -45,7 +45,7 @@ It returns the final response's `Content-Type` header and the body, read from th
 - Add `OCA\TalkContentBrowser\` => `lib/` to `autoload-dev` in `composer.json`, so the real `UrlValidator`, `DnsResolver` and `SafeHttpFetcher` load in tests.
 - Delete the always-true `UrlValidator` stub from `tests/php/stubs.php`.
 - Add `OCP\Http\Client\IClientService`, `IClient` and `IResponse` interface stubs, with signatures copied from NC 31 `lib/public/Http/Client/`.
-- Tests mock them with PHPUnit `createMock`. Response bodies are `php://memory` streams, so the read cap can be measured with `ftell`.
+- Tests use a scripted fake client (`tests/php/Support/FakeHttp.php`) that records every URL requested. Response bodies come from a counting stream wrapper (`tests/php/Support/CountingStream.php`), which measures the bytes actually pulled. PHP keeps an 8 KiB read-ahead buffer on userspace streams, so the measured bound is the limit + 1 byte + 8 KiB.
 
 **Consequences.** `proxy()` runs end to end in PHPUnit for both controllers. Existing reflection-based tests are not affected; they bypass the constructor.
 

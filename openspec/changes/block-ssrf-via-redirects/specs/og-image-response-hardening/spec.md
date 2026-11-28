@@ -36,7 +36,7 @@ The OG image proxy SHALL stop reading an image body once it exceeds 5 MiB and SH
 
 #### Scenario: Oversized image is rejected without a full read
 - **WHEN** the OG image URL responds with a 6 MiB `image/png` body
-- **THEN** the system SHALL return HTTP 204 No Content after reading at most 5 MiB plus 1 byte
+- **THEN** the system SHALL return HTTP 204 No Content after reading no more than 5 MiB plus one 8 KiB read buffer
 
 #### Scenario: Image at the limit is served
 - **WHEN** the OG image URL responds with an `image/png` body of exactly 5 MiB
@@ -47,7 +47,7 @@ Both OG proxy endpoints SHALL read at most 2 MiB of a page's HTML and SHALL extr
 
 #### Scenario: OG tags within the limit are found in a large page
 - **WHEN** a page returns 3 MiB of HTML with `og:title` in its first 1 MiB
-- **THEN** the OG meta proxy SHALL return that title after reading at most 2 MiB
+- **THEN** the OG meta proxy SHALL return that title after reading no more than 2 MiB plus one 8 KiB read buffer
 
 #### Scenario: OG image tag beyond the limit is ignored
 - **WHEN** a page returns 3 MiB of HTML with its only `og:image` tag after the first 2 MiB

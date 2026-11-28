@@ -5,3 +5,5 @@ vendor/
 *.log
 .DS_Store
 translationtool.phar
+composer.lock
+.phpunit.result.cache

@@ -123,10 +123,25 @@ namespace OCA\TalkContentBrowser\AppInfo {
     }
 }
 
-namespace OCA\TalkContentBrowser\Service {
-    if (!class_exists(\OCA\TalkContentBrowser\Service\UrlValidator::class)) {
-        class UrlValidator {
-            public function validateExternalUrl(string $url): bool { return true; }
+// Signatures copied from Nextcloud 31 lib/public/Http/Client/.
+namespace OCP\Http\Client {
+    if (!interface_exists(\OCP\Http\Client\IResponse::class)) {
+        interface IResponse {
+            /** @return string|resource */
+            public function getBody();
+            public function getStatusCode(): int;
+            public function getHeader(string $key): string;
+            public function getHeaders(): array;
+        }
+    }
+    if (!interface_exists(\OCP\Http\Client\IClient::class)) {
+        interface IClient {
+            public function get(string $uri, array $options = []): IResponse;
+        }
+    }
+    if (!interface_exists(\OCP\Http\Client\IClientService::class)) {
+        interface IClientService {
+            public function newClient(): IClient;
         }
     }
 }
