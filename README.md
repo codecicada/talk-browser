@@ -76,7 +76,7 @@ This copies `appinfo/`, `lib/`, `templates/`, `img/`, `js/`, and `css/` into the
 ## Project structure
 
 ```
-nexcloud-talk/
+talk-browser/                           # repository root
 ├── docker-compose.yml                  # Nextcloud 31 + MariaDB + fix-perms init container
 ├── docker/
 │   ├── apache/
