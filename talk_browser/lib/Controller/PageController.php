@@ -61,7 +61,7 @@ class PageController extends Controller {
 
         // Pass app metadata for the About section in settings
         $this->initialState->provideInitialState('app-version', $this->appManager->getAppVersion(Application::APP_ID));
-        $this->initialState->provideInitialState('app-licence', 'AGPL-3.0-or-later');
+        $this->initialState->provideInitialState('app-licence', 'MIT');
 
         return new TemplateResponse(Application::APP_ID, 'main');
     }
