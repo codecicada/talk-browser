@@ -1,33 +1,27 @@
 <template>
 	<div class="audio-list">
-		<NcEmptyContent
-			v-if="!loading && filtered.length === 0"
+		<NcEmptyContent v-if="!loading && filtered.length === 0"
 			:name="emptyTitle"
-			:description="emptyDescription"
-		>
+			:description="emptyDescription">
 			<template #icon>
 				<span :class="isVoice ? 'icon-microphone' : 'icon-sound'" />
 			</template>
 		</NcEmptyContent>
 
 		<ul v-else class="audio-list__items">
-			<li
-				v-for="item in filtered"
+			<li v-for="item in filtered"
 				:key="item.id"
 				:data-id="item.id"
-				class="audio-list__item"
-			>
+				class="audio-list__item">
 				<!-- Inline HTML5 audio player -->
 				<div class="audio-list__player-wrap">
-					<audio
-						v-if="!brokenSrc[item.id]"
+					<audio v-if="!brokenSrc[item.id]"
 						controls
 						preload="none"
 						:src="audioSrc(item)"
 						:aria-label="fileName(item)"
 						class="audio-list__player"
-						@error="markBroken(item.id)"
-					/>
+						@error="markBroken(item.id)" />
 					<span v-else class="audio-list__broken">
 						<span :class="isVoice ? 'icon-microphone' : 'icon-sound'" aria-hidden="true" />
 						{{ t('talk_browser', 'Audio unavailable') }}
@@ -43,25 +37,29 @@
 					</span>
 				</div>
 
-				<a
-					v-if="fileLink(item)"
+				<a v-if="fileLink(item)"
 					:href="fileLink(item)"
 					target="_blank"
 					rel="noopener noreferrer"
 					class="audio-list__download"
-					:aria-label="t('talk_browser', 'Open {name} in Files (opens in new tab)', { name: fileName(item) })"
-				>
+					:aria-label="t('talk_browser', 'Open {name} in Files (opens in new tab)', { name: fileName(item) })">
 					<span class="icon-external" aria-hidden="true" />
 				</a>
 			</li>
 		</ul>
 
-		<div v-if="loading" class="audio-list__loading" role="status" aria-live="polite">
+		<div v-if="loading"
+			class="audio-list__loading"
+			role="status"
+			aria-live="polite">
 			<NcLoadingIcon :size="32" aria-hidden="true" />
 			<span class="sr-only">{{ t('talk_browser', 'Loading audio…') }}</span>
 		</div>
 
-		<div v-if="loadingMore" class="audio-list__loading-more" role="status" aria-live="polite">
+		<div v-if="loadingMore"
+			class="audio-list__loading-more"
+			role="status"
+			aria-live="polite">
 			<NcLoadingIcon :size="24" aria-hidden="true" />
 			<span class="audio-list__loading-note">
 				{{ t('talk_browser', 'Loading more…') }}

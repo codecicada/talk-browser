@@ -1,38 +1,34 @@
 <template>
 	<div class="conversation-list">
-		<div v-if="loading" class="conversation-list__loading" role="status" aria-live="polite">
+		<div v-if="loading"
+			class="conversation-list__loading"
+			role="status"
+			aria-live="polite">
 			<NcLoadingIcon :size="20" aria-hidden="true" />
 			<span class="sr-only">{{ t('talk_browser', 'Loading conversations…') }}</span>
 		</div>
 
 		<template v-else>
-			<NcTextField
-				v-model="search"
+			<NcTextField v-model="search"
 				:label="t('talk_browser', 'Search conversations')"
 				:placeholder="t('talk_browser', 'Search…')"
 				class="conversation-list__search"
 				trailing-button-icon="close"
 				:show-trailing-button="search !== ''"
-				@trailing-button-click="search = ''"
-			/>
+				@trailing-button-click="search = ''" />
 
-			<NcEmptyContent
-				v-if="filtered.length === 0"
-				:name="t('talk_browser', 'No conversations found')"
-			>
+			<NcEmptyContent v-if="filtered.length === 0"
+				:name="t('talk_browser', 'No conversations found')">
 				<template #icon>
 					<span class="icon-search" aria-hidden="true" />
 				</template>
 			</NcEmptyContent>
 
-			<ul
-				v-else
+			<ul v-else
 				class="conversation-list__items"
 				role="listbox"
-				:aria-label="t('talk_browser', 'Conversations')"
-			>
-				<li
-					v-for="conv in filtered"
+				:aria-label="t('talk_browser', 'Conversations')">
+				<li v-for="conv in filtered"
 					:key="conv.token"
 					role="option"
 					:aria-selected="conv.token === value"
@@ -43,33 +39,26 @@
 					]"
 					@click="$emit('input', conv.token)"
 					@keydown.enter.prevent="$emit('input', conv.token)"
-					@keydown.space.prevent="$emit('input', conv.token)"
-				>
+					@keydown.space.prevent="$emit('input', conv.token)">
 					<!-- Avatar: user avatar for 1:1; current user for note-to-self; room avatar for group/public -->
-					<NcAvatar
-						v-if="conv.type === 1"
+					<NcAvatar v-if="conv.type === 1"
 						:user="conv.name"
 						:display-name="conv.displayName"
 						:size="32"
 						:show-user-status="false"
-						class="conversation-list__avatar"
-					/>
-					<NcAvatar
-						v-else-if="conv.type === 6"
+						class="conversation-list__avatar" />
+					<NcAvatar v-else-if="conv.type === 6"
 						:user="currentUser.uid"
 						:display-name="currentUser.displayName"
 						:size="32"
 						:show-user-status="false"
-						class="conversation-list__avatar"
-					/>
-					<NcAvatar
-						v-else
+						class="conversation-list__avatar" />
+					<NcAvatar v-else
 						:url="roomAvatarUrl(conv)"
 						:display-name="conv.displayName"
 						:size="32"
 						:is-no-user="true"
-						class="conversation-list__avatar"
-					/>
+						class="conversation-list__avatar" />
 
 					<!-- Name + type badge -->
 					<span class="conversation-list__name">{{ conv.displayName }}</span>

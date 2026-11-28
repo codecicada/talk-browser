@@ -7,6 +7,7 @@ Vue.config.errorHandler = function(err, vm, info) {
 	console.error('[talk_browser] Uncaught Vue error:', err, '\nComponent:', vm, '\nInfo:', info)
 }
 
+// eslint-disable-next-line no-new
 new Vue({
 	el: '#talk-browser-app',
 	render: h => h(App),

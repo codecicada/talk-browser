@@ -1,0 +1,93 @@
+## ADDED Requirements
+
+### Requirement: Lint runs on push and pull request
+The CI pipeline SHALL run `npm run lint` on every push to `main` and every pull request targeting `main`, and SHALL fail on any ESLint error.
+
+#### Scenario: Lint passes on clean code
+- **WHEN** a pull request contains no ESLint errors
+- **THEN** the `lint` check SHALL pass
+
+#### Scenario: Lint fails on code with errors
+- **WHEN** a pull request contains an ESLint error
+- **THEN** the `lint` check SHALL fail
+
+#### Scenario: Lint runs on push to main
+- **WHEN** a commit is pushed to `main`
+- **THEN** the `lint` job SHALL run and report its status
+
+### Requirement: Build runs on push and pull request
+The CI pipeline SHALL run `npm run build` on every push to `main` and every pull request targeting `main`, and SHALL fail if the webpack production build fails.
+
+#### Scenario: Build succeeds with valid code
+- **WHEN** a pull request compiles successfully
+- **THEN** the `build` check SHALL pass
+
+#### Scenario: Build fails with invalid code
+- **WHEN** a pull request causes a webpack build error
+- **THEN** the `build` check SHALL fail
+
+### Requirement: JavaScript tests run on push and pull request
+The CI pipeline SHALL run `npm test` (Vitest) on every push to `main` and every pull request targeting `main`, and SHALL fail if any test fails.
+
+#### Scenario: JS tests pass
+- **WHEN** a pull request leaves every Vitest test passing
+- **THEN** the `test-js` check SHALL pass
+
+#### Scenario: JS test fails
+- **WHEN** a pull request makes a Vitest test fail
+- **THEN** the `test-js` check SHALL fail
+
+### Requirement: PHP tests run without a Nextcloud server
+The CI pipeline SHALL run `vendor/bin/phpunit` after `composer install` on PHP 8.1 and PHP 8.4, on every push to `main` and every pull request targeting `main`, using the stubs in `tests/php/stubs.php` and no Nextcloud server.
+
+#### Scenario: PHP tests pass on both versions
+- **WHEN** a pull request leaves every PHPUnit test passing
+- **THEN** the `test-php (8.1)` and `test-php (8.4)` checks SHALL both pass
+
+#### Scenario: PHP test fails
+- **WHEN** a pull request makes a PHPUnit test fail
+- **THEN** each `test-php` check whose PHP version fails SHALL fail
+
+#### Scenario: No Nextcloud server needed
+- **WHEN** the `test-php` job runs
+- **THEN** it SHALL NOT install or start a Nextcloud server
+
+### Requirement: Workflows use Node.js 20
+Every CI job that runs npm SHALL use Node.js 20.x, consistent with the `engines` field in `talk_browser/package.json`.
+
+#### Scenario: Node.js version
+- **WHEN** a job runs `npm ci`
+- **THEN** the Node.js runtime SHALL be 20.x
+
+### Requirement: Jobs run in the app directory
+Every CI step that runs npm, composer or phpunit SHALL run in `talk_browser/`.
+
+#### Scenario: Dependencies install from the app directory
+- **WHEN** a job runs `npm ci` or `composer install`
+- **THEN** it SHALL read `talk_browser/package.json` or `talk_browser/composer.json`
+
+#### Scenario: Scripts run from the app directory
+- **WHEN** a job runs lint, build, `npm test` or `vendor/bin/phpunit`
+- **THEN** the command SHALL run in `talk_browser/`
+
+### Requirement: Jobs run independently
+The `lint`, `build`, `test-js` and `test-php` jobs SHALL NOT depend on each other, and a failure in one SHALL NOT stop another from running. The PHP matrix SHALL NOT fail fast.
+
+#### Scenario: Other jobs run when lint fails
+- **WHEN** the `lint` job fails
+- **THEN** `build`, `test-js` and `test-php` SHALL still run and report their own status
+
+#### Scenario: Both PHP versions report
+- **WHEN** `test-php (8.1)` fails
+- **THEN** `test-php (8.4)` SHALL still run to completion
+
+### Requirement: CI checks are required on main
+The `main` branch SHALL require the `lint`, `build`, `test-js`, `test-php (8.1)` and `test-php (8.4)` checks to pass before a pull request merges.
+
+#### Scenario: Failing check blocks merge
+- **WHEN** a pull request targeting `main` has a failing or missing required check
+- **THEN** GitHub SHALL NOT allow it to merge
+
+#### Scenario: Protection is inspectable
+- **WHEN** `gh api repos/codecicada/talk-browser/branches/main/protection/required_status_checks` is queried
+- **THEN** its contexts SHALL list the five check names above

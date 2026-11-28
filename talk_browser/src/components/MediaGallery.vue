@@ -1,34 +1,28 @@
 <template>
 	<div class="media-gallery">
-		<NcEmptyContent
-			v-if="!loading && filtered.length === 0"
+		<NcEmptyContent v-if="!loading && filtered.length === 0"
 			:name="emptyTitle"
-			:description="emptyDescription"
-		>
+			:description="emptyDescription">
 			<template #icon>
 				<span class="icon-picture" aria-hidden="true" />
 			</template>
 		</NcEmptyContent>
 
 		<div v-else class="media-gallery__grid">
-			<button
-				v-for="item in filtered"
+			<button v-for="item in filtered"
 				:key="item.id"
 				:data-id="item.id"
 				class="media-gallery__item"
 				:aria-label="t('talk_browser', 'Open {name} in lightbox', { name: fileName(item) })"
-				@click="openLightbox(item)"
-			>
+				@click="openLightbox(item)">
 				<!-- Thumbnail — works for both images and videos via Nextcloud preview API -->
 				<div class="media-gallery__thumb-wrap">
-					<img
-						:src="previewUrl(item)"
+					<img :src="previewUrl(item)"
 						:alt="''"
 						aria-hidden="true"
 						class="media-gallery__thumb"
 						loading="lazy"
-						@error="onThumbError"
-					/>
+						@error="onThumbError" />
 					<span v-if="!isImage(item)" class="media-gallery__play-icon icon-play" aria-hidden="true" />
 				</div>
 
@@ -39,12 +33,18 @@
 			</button>
 		</div>
 
-		<div v-if="loading" class="media-gallery__loading" role="status" aria-live="polite">
+		<div v-if="loading"
+			class="media-gallery__loading"
+			role="status"
+			aria-live="polite">
 			<NcLoadingIcon :size="32" aria-hidden="true" />
 			<span class="sr-only">{{ t('talk_browser', 'Loading media…') }}</span>
 		</div>
 
-		<div v-if="loadingMore" class="media-gallery__loading-more" role="status" aria-live="polite">
+		<div v-if="loadingMore"
+			class="media-gallery__loading-more"
+			role="status"
+			aria-live="polite">
 			<NcLoadingIcon :size="24" aria-hidden="true" />
 			<span class="sr-only">{{ t('talk_browser', 'Loading more media…') }}</span>
 		</div>
@@ -56,24 +56,28 @@
 		</div>
 
 		<!-- Lightbox modal -->
-		<NcModal
-			v-if="lightboxItem"
+		<NcModal v-if="lightboxItem"
 			:name="fileName(lightboxItem)"
 			size="large"
-			@close="closeLightbox"
-		>
+			@close="closeLightbox">
 			<div class="media-gallery__lightbox">
 				<!-- Prev / Next nav -->
 				<div class="media-gallery__lightbox-nav">
-					<NcButton
-						:disabled="lightboxIndex === 0"
+					<NcButton :disabled="lightboxIndex === 0"
 						:aria-label="t('talk_browser', 'Previous')"
 						type="tertiary"
-						@click="stepLightbox(-1)"
-					>
+						@click="stepLightbox(-1)">
 						<template #icon>
 							<!-- chevron-left -->
-							<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+							<svg viewBox="0 0 24 24"
+								width="20"
+								height="20"
+								aria-hidden="true"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2.5"
+								stroke-linecap="round"
+								stroke-linejoin="round">
 								<polyline points="15 18 9 12 15 6" />
 							</svg>
 						</template>
@@ -83,47 +87,47 @@
 						{{ lightboxIndex + 1 }} / {{ filtered.length }}
 					</span>
 
-					<NcButton
-						:disabled="lightboxIndex === filtered.length - 1"
+					<NcButton :disabled="lightboxIndex === filtered.length - 1"
 						:aria-label="t('talk_browser', 'Next')"
 						type="tertiary"
-						@click="stepLightbox(1)"
-					>
+						@click="stepLightbox(1)">
 						<template #icon>
 							<!-- chevron-right -->
-							<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+							<svg viewBox="0 0 24 24"
+								width="20"
+								height="20"
+								aria-hidden="true"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2.5"
+								stroke-linecap="round"
+								stroke-linejoin="round">
 								<polyline points="9 18 15 12 9 6" />
 							</svg>
 						</template>
 					</NcButton>
 				</div>
 
-				<img
-					v-if="isImage(lightboxItem)"
+				<img v-if="isImage(lightboxItem)"
 					:key="lightboxItem.id"
 					:src="fullUrl(lightboxItem)"
 					:alt="fileName(lightboxItem)"
 					class="media-gallery__lightbox-img"
-					@error="onFullError"
-				/>
-				<video
-					v-else
+					@error="onFullError" />
+				<video v-else
 					:key="lightboxItem.id"
 					:src="fullUrl(lightboxItem)"
 					controls
 					:aria-label="fileName(lightboxItem)"
-					class="media-gallery__lightbox-video"
-				/>
+					class="media-gallery__lightbox-video" />
 				<div class="media-gallery__lightbox-meta">
 					<span class="media-gallery__lightbox-name">{{ fileName(lightboxItem) }}</span>
 					<span class="media-gallery__lightbox-date">{{ formatDate(lightboxItem.timestamp) }}</span>
-					<a
-						v-if="safeUrl(lightboxItem.messageParameters && lightboxItem.messageParameters.file && lightboxItem.messageParameters.file.link)"
+					<a v-if="safeUrl(lightboxItem.messageParameters && lightboxItem.messageParameters.file && lightboxItem.messageParameters.file.link)"
 						:href="safeUrl(lightboxItem.messageParameters.file.link)"
 						target="_blank"
 						rel="noopener noreferrer"
-						class="media-gallery__lightbox-open"
-					>
+						class="media-gallery__lightbox-open">
 						{{ t('talk_browser', 'Open in Files') }}
 						<span class="icon-external" aria-hidden="true" />
 					</a>

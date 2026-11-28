@@ -1,11 +1,9 @@
 <template>
 	<div class="error-boundary">
 		<!-- Fallback UI shown when a descendant throws a render/lifecycle error -->
-		<NcEmptyContent
-			v-if="hasError"
+		<NcEmptyContent v-if="hasError"
 			:name="t('talk_browser', 'Something went wrong')"
-			:description="t('talk_browser', 'An unexpected error occurred. You can try to recover by clicking Retry.')"
-		>
+			:description="t('talk_browser', 'An unexpected error occurred. You can try to recover by clicking Retry.')">
 			<template #icon>
 				<span class="icon-error" aria-hidden="true" />
 			</template>

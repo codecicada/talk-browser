@@ -3,11 +3,9 @@
 		<!-- Left navigation: conversation picker -->
 		<NcAppNavigation>
 			<template #list>
-				<ConversationPicker
-					v-model="selectedToken"
+				<ConversationPicker v-model="selectedToken"
 					:conversations="filteredConversations"
-					:loading="conversationsLoading"
-				/>
+					:loading="conversationsLoading" />
 			</template>
 			<template #footer>
 				<div class="app__settings-trigger">
@@ -30,167 +28,148 @@
 			size="small"
 			:close-on-click-outside="true"
 			@update:open="showSettingsModal = $event">
-			<SettingsPanel
-				:hide-group-conversations="hideGroupConversations"
-				@update:hide-group-conversations="onUpdateHideGroupConversations"
-			/>
+			<SettingsPanel :hide-group-conversations="hideGroupConversations"
+				@update:hide-group-conversations="onUpdateHideGroupConversations" />
 		</NcDialog>
 
 		<!-- Main content area -->
 		<NcAppContent>
 			<ErrorBoundary>
-			<!-- Loading conversations -->
-			<div v-if="conversationsLoading" class="app__loading" role="status" aria-live="polite">
-				<NcLoadingIcon :size="48" aria-hidden="true" />
-				<p>{{ t('talk_browser', 'Loading conversations…') }}</p>
-			</div>
-
-			<!-- Error loading conversations -->
-			<NcEmptyContent
-				v-else-if="conversationsError"
-				:name="t('talk_browser', 'Could not load conversations')"
-				:description="t('talk_browser', 'There was a problem connecting to Nextcloud Talk. Please check your connection and try again.')"
-			>
-				<template #icon>
-					<span class="icon-error" aria-hidden="true" />
-				</template>
-				<template #action>
-					<NcButton @click="loadConversations">
-						{{ t('talk_browser', 'Retry') }}
-					</NcButton>
-				</template>
-			</NcEmptyContent>
-
-			<!-- No conversation selected -->
-			<NcEmptyContent
-				v-else-if="!selectedToken"
-				:name="t('talk_browser', 'Select a conversation')"
-				:description="t('talk_browser', 'Choose a Talk conversation from the sidebar to browse its content')"
-			>
-				<template #icon>
-					<span class="icon-talk" aria-hidden="true" />
-				</template>
-			</NcEmptyContent>
-
-			<!-- Content browser -->
-			<template v-else>
-				<div class="app__header">
-					<h1 class="app__title">
-						{{ selectedConversation?.displayName ?? '' }}
-					</h1>
+				<!-- Loading conversations -->
+				<div v-if="conversationsLoading"
+					class="app__loading"
+					role="status"
+					aria-live="polite">
+					<NcLoadingIcon :size="48" aria-hidden="true" />
+					<p>{{ t('talk_browser', 'Loading conversations…') }}</p>
 				</div>
 
-				<ContentTabs v-model="activeTab">
-					<template #default="{ activeTab: tab, searchQuery, sort }">
-						<!-- Overview -->
-					<OverviewPanel
-					v-if="tab === 'overview'"
-					:overview-data="overviewData"
-					:loading="overviewLoading"
-					:error="overviewError"
-					@go-to-tab="activeTab = $event"
-					@go-to-item="goToItem"
-				/>
-
-						<!-- Item loading error (non-overview tabs) -->
-					<NcEmptyContent
-						v-else-if="itemsError && !itemsLoading"
-						:name="t('talk_browser', 'Could not load content')"
-						:description="t('talk_browser', 'There was a problem loading shared items. Please try again.')"
-					>
+				<!-- Error loading conversations -->
+				<NcEmptyContent v-else-if="conversationsError"
+					:name="t('talk_browser', 'Could not load conversations')"
+					:description="t('talk_browser', 'There was a problem connecting to Nextcloud Talk. Please check your connection and try again.')">
 					<template #icon>
-							<span class="icon-error" aria-hidden="true" />
-						</template>
-							<template #action>
-								<NcButton @click="loadItems">
-									{{ t('talk_browser', 'Retry') }}
-								</NcButton>
-							</template>
-						</NcEmptyContent>
-
-						<!-- Images & Video -->
-						<MediaGallery
-							v-else-if="tab === 'media'"
-							:items="items"
-							:loading="itemsLoading"
-							:loading-more="itemsLoadingMore"
-							:has-more="itemsHasMore"
-							:search="searchQuery"
-							:sort="sort"
-							:highlight-id="highlightId"
-							@load-more="loadMoreItems"
-						/>
-
-						<!-- Files -->
-						<FileList
-							v-else-if="tab === 'file'"
-							:items="items"
-							:loading="itemsLoading"
-							:loading-more="itemsLoadingMore"
-							:has-more="itemsHasMore"
-							:search="searchQuery"
-							:sort="sort"
-							:highlight-id="highlightId"
-							@load-more="loadMoreItems"
-						/>
-
-						<!-- Audio -->
-						<AudioList
-							v-else-if="tab === 'audio'"
-							:items="items"
-							:loading="itemsLoading"
-							:loading-more="itemsLoadingMore"
-							:has-more="itemsHasMore"
-							:search="searchQuery"
-							:sort="sort"
-							:is-voice="false"
-							:highlight-id="highlightId"
-							@load-more="loadMoreItems"
-						/>
-
-						<!-- Voice notes -->
-						<AudioList
-							v-else-if="tab === 'voice'"
-							:items="items"
-							:loading="itemsLoading"
-							:loading-more="itemsLoadingMore"
-							:has-more="itemsHasMore"
-							:search="searchQuery"
-							:sort="sort"
-							:is-voice="true"
-							:highlight-id="highlightId"
-							@load-more="loadMoreItems"
-						/>
-
-						<!-- Links -->
-						<LinkList
-							v-else-if="tab === 'links'"
-							:items="items"
-							:loading="itemsLoading"
-							:loading-more="itemsLoadingMore"
-							:has-more="itemsHasMore"
-							:search="searchQuery"
-							:sort="sort"
-							:highlight-id="highlightId"
-							@scan-more="scanMoreItems"
-						/>
-
-						<!-- Locations / deckcard / other / recording -->
-						<GenericList
-							v-else
-							:items="items"
-							:loading="itemsLoading"
-							:loading-more="itemsLoadingMore"
-							:has-more="itemsHasMore"
-							:search="searchQuery"
-							:sort="sort"
-							:object-type="tab"
-							:highlight-id="highlightId"
-							@load-more="loadMoreItems"
-						/>
+						<span class="icon-error" aria-hidden="true" />
 					</template>
-				</ContentTabs>
-			</template>
+					<template #action>
+						<NcButton @click="loadConversations">
+							{{ t('talk_browser', 'Retry') }}
+						</NcButton>
+					</template>
+				</NcEmptyContent>
+
+				<!-- No conversation selected -->
+				<NcEmptyContent v-else-if="!selectedToken"
+					:name="t('talk_browser', 'Select a conversation')"
+					:description="t('talk_browser', 'Choose a Talk conversation from the sidebar to browse its content')">
+					<template #icon>
+						<span class="icon-talk" aria-hidden="true" />
+					</template>
+				</NcEmptyContent>
+
+				<!-- Content browser -->
+				<template v-else>
+					<div class="app__header">
+						<h1 class="app__title">
+							{{ selectedConversation?.displayName ?? '' }}
+						</h1>
+					</div>
+
+					<ContentTabs v-model="activeTab">
+						<template #default="{ activeTab: tab, searchQuery, sort }">
+							<!-- Overview -->
+							<OverviewPanel v-if="tab === 'overview'"
+								:overview-data="overviewData"
+								:loading="overviewLoading"
+								:error="overviewError"
+								@go-to-tab="activeTab = $event"
+								@go-to-item="goToItem" />
+
+							<!-- Item loading error (non-overview tabs) -->
+							<NcEmptyContent v-else-if="itemsError && !itemsLoading"
+								:name="t('talk_browser', 'Could not load content')"
+								:description="t('talk_browser', 'There was a problem loading shared items. Please try again.')">
+								<template #icon>
+									<span class="icon-error" aria-hidden="true" />
+								</template>
+								<template #action>
+									<NcButton @click="loadItems">
+										{{ t('talk_browser', 'Retry') }}
+									</NcButton>
+								</template>
+							</NcEmptyContent>
+
+							<!-- Images & Video -->
+							<MediaGallery v-else-if="tab === 'media'"
+								:items="items"
+								:loading="itemsLoading"
+								:loading-more="itemsLoadingMore"
+								:has-more="itemsHasMore"
+								:search="searchQuery"
+								:sort="sort"
+								:highlight-id="highlightId"
+								@load-more="loadMoreItems" />
+
+							<!-- Files -->
+							<FileList v-else-if="tab === 'file'"
+								:items="items"
+								:loading="itemsLoading"
+								:loading-more="itemsLoadingMore"
+								:has-more="itemsHasMore"
+								:search="searchQuery"
+								:sort="sort"
+								:highlight-id="highlightId"
+								@load-more="loadMoreItems" />
+
+							<!-- Audio -->
+							<AudioList v-else-if="tab === 'audio'"
+								:items="items"
+								:loading="itemsLoading"
+								:loading-more="itemsLoadingMore"
+								:has-more="itemsHasMore"
+								:search="searchQuery"
+								:sort="sort"
+								:is-voice="false"
+								:highlight-id="highlightId"
+								@load-more="loadMoreItems" />
+
+							<!-- Voice notes -->
+							<AudioList v-else-if="tab === 'voice'"
+								:items="items"
+								:loading="itemsLoading"
+								:loading-more="itemsLoadingMore"
+								:has-more="itemsHasMore"
+								:search="searchQuery"
+								:sort="sort"
+								:is-voice="true"
+								:highlight-id="highlightId"
+								@load-more="loadMoreItems" />
+
+							<!-- Links -->
+							<LinkList v-else-if="tab === 'links'"
+								:items="items"
+								:loading="itemsLoading"
+								:loading-more="itemsLoadingMore"
+								:has-more="itemsHasMore"
+								:search="searchQuery"
+								:sort="sort"
+								:highlight-id="highlightId"
+								@scan-more="scanMoreItems" />
+
+							<!-- Locations / deckcard / other / recording -->
+							<GenericList v-else
+								:items="items"
+								:loading="itemsLoading"
+								:loading-more="itemsLoadingMore"
+								:has-more="itemsHasMore"
+								:search="searchQuery"
+								:sort="sort"
+								:object-type="tab"
+								:highlight-id="highlightId"
+								@load-more="loadMoreItems" />
+						</template>
+					</ContentTabs>
+				</template>
 			</ErrorBoundary>
 		</NcAppContent>
 	</NcContent>

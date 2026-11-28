@@ -1,27 +1,21 @@
 <template>
 	<div class="generic-list">
-		<NcEmptyContent
-			v-if="!loading && filtered.length === 0"
+		<NcEmptyContent v-if="!loading && filtered.length === 0"
 			:name="emptyTitle"
-			:description="emptyDescription"
-		>
+			:description="emptyDescription">
 			<template #icon>
 				<span :class="emptyIcon" />
 			</template>
 		</NcEmptyContent>
 
 		<ul v-else class="generic-list__items">
-			<li
-				v-for="item in filtered"
+			<li v-for="item in filtered"
 				:key="item.id"
 				:data-id="item.id"
-				class="generic-list__item"
-			>
-				<button
-					class="generic-list__item-btn"
+				class="generic-list__item">
+				<button class="generic-list__item-btn"
 					:aria-label="t('talk_browser', 'Open {name}', { name: itemName(item) })"
-					@click="openItem(item)"
-				>
+					@click="openItem(item)">
 					<span :class="['generic-list__icon', itemIcon(item)]" aria-hidden="true" />
 
 					<div class="generic-list__info">
@@ -34,14 +28,12 @@
 						<span v-if="itemDescription(item)" class="generic-list__desc">
 							{{ itemDescription(item) }}
 						</span>
-						<a
-							v-if="mapUrl(item)"
+						<a v-if="mapUrl(item)"
 							:href="mapUrl(item)"
 							target="_blank"
 							rel="noopener noreferrer"
 							class="generic-list__map-link"
-							@click.stop
-						>
+							@click.stop>
 							{{ t('talk_browser', 'Open on map') }}
 							<span class="icon-external" aria-hidden="true" />
 						</a>
@@ -52,12 +44,18 @@
 			</li>
 		</ul>
 
-		<div v-if="loading" class="generic-list__loading" role="status" aria-live="polite">
+		<div v-if="loading"
+			class="generic-list__loading"
+			role="status"
+			aria-live="polite">
 			<NcLoadingIcon :size="32" aria-hidden="true" />
 			<span class="sr-only">{{ t('talk_browser', 'Loading…') }}</span>
 		</div>
 
-		<div v-if="loadingMore" class="generic-list__loading-more" role="status" aria-live="polite">
+		<div v-if="loadingMore"
+			class="generic-list__loading-more"
+			role="status"
+			aria-live="polite">
 			<NcLoadingIcon :size="24" aria-hidden="true" />
 			<span class="sr-only">{{ t('talk_browser', 'Loading more…') }}</span>
 		</div>
