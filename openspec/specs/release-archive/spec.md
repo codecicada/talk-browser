@@ -1,4 +1,11 @@
-## ADDED Requirements
+# release-archive Specification
+
+## Purpose
+
+Defines how `make release` builds the distributable Talk Browser archive: a
+versioned zip holding only the files a Nextcloud server needs to run the app.
+
+## Requirements
 
 ### Requirement: release target builds and packages the app
 Running `make release` from the `talk_browser/` directory SHALL produce a versioned zip archive of the app containing only runtime files, ready for distribution as a Nextcloud app.
