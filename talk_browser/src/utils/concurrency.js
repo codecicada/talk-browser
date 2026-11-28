@@ -9,6 +9,7 @@
  * limiter.enqueue(() => fetchOgMeta(url)).then(meta => ...)
  */
 export class ConcurrencyLimiter {
+
 	constructor(maxConcurrent) {
 		this._max = maxConcurrent
 		this._running = 0
@@ -57,4 +58,5 @@ export class ConcurrencyLimiter {
 				)
 		}
 	}
+
 }

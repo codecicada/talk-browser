@@ -1,86 +1,71 @@
 <template>
 	<div class="overview">
-		<div v-if="loading" class="overview__loading" role="status" aria-live="polite">
+		<div v-if="loading"
+			class="overview__loading"
+			role="status"
+			aria-live="polite">
 			<NcLoadingIcon :size="40" aria-hidden="true" />
 			<span class="sr-only">{{ t('talk_browser', 'Loading overview…') }}</span>
 		</div>
 
-		<NcEmptyContent
-			v-else-if="error"
+		<NcEmptyContent v-else-if="error"
 			:name="t('talk_browser', 'Could not load overview')"
-			:description="t('talk_browser', 'There was a problem loading the overview. Please try selecting the conversation again.')"
-		>
+			:description="t('talk_browser', 'There was a problem loading the overview. Please try selecting the conversation again.')">
 			<template #icon>
 				<span class="icon-error" aria-hidden="true" />
 			</template>
 		</NcEmptyContent>
 
-		<NcEmptyContent
-			v-else-if="isEmpty"
+		<NcEmptyContent v-else-if="isEmpty"
 			:name="t('talk_browser', 'No shared content yet')"
-			:description="t('talk_browser', 'Share files, images, audio, or locations in this conversation to see them here. Plain links appear in the Links tab.')"
-		>
+			:description="t('talk_browser', 'Share files, images, audio, or locations in this conversation to see them here. Plain links appear in the Links tab.')">
 			<template #icon>
 				<span class="icon-home" aria-hidden="true" />
 			</template>
 		</NcEmptyContent>
 
 		<div v-else class="overview__sections">
-			<section
-				v-for="section in sections"
+			<section v-for="section in sections"
 				:key="section.id"
-				class="overview__section"
-			>
+				class="overview__section">
 				<div class="overview__section-header">
 					<h2 class="overview__section-title">
 						<span :class="['overview__section-icon', section.icon]" aria-hidden="true" />
 						{{ t('talk_browser', section.label) }}
 					</h2>
-					<button
-						class="overview__see-all"
+					<button class="overview__see-all"
 						:aria-label="t('talk_browser', 'See all {section}', { section: t('talk_browser', section.label) })"
-						@click="$emit('go-to-tab', section.id)"
-					>
+						@click="$emit('go-to-tab', section.id)">
 						{{ t('talk_browser', 'See all') }}
 					</button>
 				</div>
 
-					<!-- Media: grid thumbnails -->
+				<!-- Media: grid thumbnails -->
 				<div v-if="section.id === 'media'" class="overview__media-row">
-					<button
-						v-for="item in section.items"
+					<button v-for="item in section.items"
 						:key="item.id"
 						class="overview__media-thumb"
 						:aria-label="t('talk_browser', 'Open {name} in media tab', { name: item.messageParameters && item.messageParameters.file ? item.messageParameters.file.name : 'item' })"
-						@click="$emit('go-to-item', { tab: section.id, id: item.id })"
-					>
-						<img
-							:src="previewUrl(item)"
+						@click="$emit('go-to-item', { tab: section.id, id: item.id })">
+						<img :src="previewUrl(item)"
 							:alt="''"
 							loading="lazy"
-							aria-hidden="true"
-						/>
+							aria-hidden="true" />
 					</button>
 				</div>
 
 				<!-- Files / Audio / Other: compact list -->
 				<ul v-else class="overview__list">
-					<li
-						v-for="item in section.items"
+					<li v-for="item in section.items"
 						:key="item.id"
-						class="overview__list-item"
-					>
-						<button
-							class="overview__list-item-btn"
+						class="overview__list-item">
+						<button class="overview__list-item-btn"
 							:aria-label="t('talk_browser', 'Open {name}', { name: itemName(item) })"
-							@click="$emit('go-to-item', { tab: section.id, id: item.id })"
-						>
-							<img
-								v-if="section.id === 'file'"
+							@click="$emit('go-to-item', { tab: section.id, id: item.id })">
+							<img v-if="section.id === 'file'"
 								:src="mimeIconUrl(item)"
 								class="overview__item-icon"
-								aria-hidden="true"
-							/>
+								aria-hidden="true" />
 							<span v-else :class="['overview__item-icon', section.icon]" aria-hidden="true" />
 							<span class="overview__item-name">{{ itemName(item) }}</span>
 							<span class="overview__item-date">{{ formatDate(item.timestamp) }}</span>

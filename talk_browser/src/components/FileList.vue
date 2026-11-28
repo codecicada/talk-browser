@@ -1,36 +1,28 @@
 <template>
 	<div class="file-list">
-		<NcEmptyContent
-			v-if="!loading && filtered.length === 0"
+		<NcEmptyContent v-if="!loading && filtered.length === 0"
 			:name="emptyTitle"
-			:description="emptyDescription"
-		>
+			:description="emptyDescription">
 			<template #icon>
 				<span class="icon-files-dark" />
 			</template>
 		</NcEmptyContent>
 
 		<ul v-else class="file-list__items">
-			<li
-				v-for="item in filtered"
+			<li v-for="item in filtered"
 				:key="item.id"
 				:data-id="item.id"
-				class="file-list__item"
-			>
-				<a
-					:href="fileHref(item)"
+				class="file-list__item">
+				<a :href="fileHref(item)"
 					target="_blank"
 					rel="noopener noreferrer"
 					class="file-list__item-link"
-					:aria-label="t('talk_browser', 'Open {name} in Files (opens in new tab)', { name: fileName(item) })"
-				>
+					:aria-label="t('talk_browser', 'Open {name} in Files (opens in new tab)', { name: fileName(item) })">
 					<span class="file-list__icon-wrap">
-						<img
-							:src="mimeIconUrl(item)"
+						<img :src="mimeIconUrl(item)"
 							class="file-list__icon"
 							aria-hidden="true"
-							alt=""
-						>
+							alt="">
 					</span>
 
 					<div class="file-list__info">
@@ -49,12 +41,18 @@
 			</li>
 		</ul>
 
-		<div v-if="loading" class="file-list__loading" role="status" aria-live="polite">
+		<div v-if="loading"
+			class="file-list__loading"
+			role="status"
+			aria-live="polite">
 			<NcLoadingIcon :size="32" aria-hidden="true" />
 			<span class="sr-only">{{ t('talk_browser', 'Loading files…') }}</span>
 		</div>
 
-		<div v-if="loadingMore" class="file-list__loading-more" role="status" aria-live="polite">
+		<div v-if="loadingMore"
+			class="file-list__loading-more"
+			role="status"
+			aria-live="polite">
 			<NcLoadingIcon :size="24" aria-hidden="true" />
 			<span class="sr-only">{{ t('talk_browser', 'Loading more files…') }}</span>
 		</div>

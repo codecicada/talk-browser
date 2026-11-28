@@ -2,16 +2,14 @@
 	<div class="content-tabs">
 		<!-- Tab bar -->
 		<div class="content-tabs__nav" role="tablist" :aria-label="t('talk_browser', 'Content types')">
-			<button
-				v-for="tab in tabs"
+			<button v-for="tab in tabs"
 				:id="`tb-tab-${tab.id}`"
 				:key="tab.id"
 				role="tab"
 				:aria-selected="activeTab === tab.id"
 				:aria-controls="`tb-panel-${tab.id}`"
 				:class="['content-tabs__tab', { 'content-tabs__tab--active': activeTab === tab.id }]"
-				@click="selectTab(tab.id)"
-			>
+				@click="selectTab(tab.id)">
 				<span :class="['content-tabs__icon', tab.icon]" aria-hidden="true" />
 				<span class="content-tabs__label">{{ t('talk_browser', tab.label) }}</span>
 			</button>
@@ -20,14 +18,12 @@
 		<!-- Search + sort toolbar (hidden on overview tab) -->
 		<div v-if="activeTab !== 'overview'" class="content-tabs__toolbar">
 			<div class="content-tabs__search">
-				<NcTextField
-					:value="searchQuery"
+				<NcTextField :value="searchQuery"
 					:label="searchLabel"
 					:show-trailing-button="searchQuery.length > 0"
 					trailing-button-icon="close"
 					@update:value="onSearch"
-					@trailing-button-click="clearSearch"
-				>
+					@trailing-button-click="clearSearch">
 					<template #icon>
 						<span class="icon-search" aria-hidden="true" />
 					</template>
@@ -35,17 +31,13 @@
 			</div>
 
 			<div v-if="currentSortOptions.length" class="content-tabs__sort">
-				<select
-					:id="`tb-sort-${activeTab}`"
+				<select :id="`tb-sort-${activeTab}`"
 					v-model="sortValue"
 					class="content-tabs__sort-select"
-					:aria-label="t('talk_browser', 'Sort')"
-				>
-					<option
-						v-for="opt in currentSortOptions"
+					:aria-label="t('talk_browser', 'Sort')">
+					<option v-for="opt in currentSortOptions"
 						:key="opt.value"
-						:value="opt.value"
-					>
+						:value="opt.value">
 						{{ t('talk_browser', opt.label) }}
 					</option>
 				</select>
@@ -53,12 +45,10 @@
 		</div>
 
 		<!-- Tab content slot -->
-		<div
-			:id="`tb-panel-${activeTab}`"
+		<div :id="`tb-panel-${activeTab}`"
 			class="content-tabs__body"
 			role="tabpanel"
-			:aria-labelledby="`tb-tab-${activeTab}`"
-		>
+			:aria-labelledby="`tb-tab-${activeTab}`">
 			<slot :active-tab="activeTab" :search-query="searchQuery" :sort="sortValue" />
 		</div>
 	</div>
