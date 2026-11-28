@@ -1,25 +1,33 @@
+## TL;DR
+
+- One GitHub Actions workflow runs lint, build, JS tests and PHP tests.
+- Those checks become required on `main`.
+- CI only: no app code changes.
+
 ## Why
 
-The Talk Browser project has no CI/CD configuration. There are no GitHub Actions workflows, no automated linting checks, and no build verification on pull requests. This means code quality issues and build failures can slip into the main branch undetected. Adding CI/CD now establishes a quality gate before the codebase grows further.
+There is no CI. PR #1 showed zero checks, so it was archived on local
+evidence. Vitest and PHPUnit 10.5 now exist to run.
 
 ## What Changes
 
-- Add a GitHub Actions workflow that runs ESLint (`npm run lint`) on every push and pull request
-- Add a GitHub Actions workflow that verifies the webpack production build (`npm run build`) succeeds on every pull request
-- Configure workflows to use Node.js 20+ as required by the project's `engines` field
-- Structure workflows to allow future addition of test jobs once test infrastructure exists
+- `.github/workflows/ci.yml` with jobs `lint`, `build`, `test-js` (Node 20)
+  and `test-php` (PHP 8.1 and 8.4), in `talk_browser/`, on push to `main`
+  and on pull requests.
+- Branch protection on `main` requiring those checks.
+- Delete `todo/add-ci-test-jobs.md`, folded in here.
+
+## Non-goals
+
+- Release or deploy automation; coverage reports.
+- `openspec validate` in CI (existing specs fail `--strict`).
+- An app version bump.
 
 ## Capabilities
 
 ### New Capabilities
-- `ci-cd-pipeline`: GitHub Actions workflows for automated linting and build verification on PRs and pushes
-
-### Modified Capabilities
-<!-- None - no existing specs are affected -->
+- `ci-cd-pipeline`: required CI checks on pushes and pull requests.
 
 ## Impact
 
-- **New files**: `.github/workflows/lint.yml`, `.github/workflows/build.yml` (or a combined workflow)
-- **Dependencies**: No new npm dependencies; uses existing `lint` and `build` scripts from `package.json`
-- **GitHub**: Requires GitHub Actions enabled on the `github.com/codecicada/talk_browser` repository
-- **Working directory**: Workflows must set `working-directory: talk_browser/` since the npm project lives in a subdirectory
+New `.github/workflows/ci.yml`; a `main` branch-protection setting.

@@ -1,52 +1,93 @@
 ## ADDED Requirements
 
-### Requirement: Lint workflow runs on push and pull request
-The CI pipeline SHALL run ESLint (`npm run lint`) on every push to `main` or `master` and on every pull request targeting those branches. The lint job SHALL fail the workflow if any lint errors are found.
+### Requirement: Lint runs on push and pull request
+The CI pipeline SHALL run `npm run lint` on every push to `main` and every pull request targeting `main`, and SHALL fail on any ESLint error.
 
 #### Scenario: Lint passes on clean code
-- **WHEN** a pull request is opened with code that has no ESLint errors
-- **THEN** the lint job SHALL pass and report a successful status check
+- **WHEN** a pull request contains no ESLint errors
+- **THEN** the `lint` check SHALL pass
 
 #### Scenario: Lint fails on code with errors
-- **WHEN** a pull request is opened with code that contains ESLint errors
-- **THEN** the lint job SHALL fail and report a failed status check
+- **WHEN** a pull request contains an ESLint error
+- **THEN** the `lint` check SHALL fail
 
 #### Scenario: Lint runs on push to main
-- **WHEN** code is pushed directly to the `main` branch
-- **THEN** the lint job SHALL execute and report its status
+- **WHEN** a commit is pushed to `main`
+- **THEN** the `lint` job SHALL run and report its status
 
-### Requirement: Build verification runs on pull requests
-The CI pipeline SHALL run the webpack production build (`npm run build`) on every pull request targeting `main` or `master`. The build job SHALL fail the workflow if the build does not complete successfully.
+### Requirement: Build runs on push and pull request
+The CI pipeline SHALL run `npm run build` on every push to `main` and every pull request targeting `main`, and SHALL fail if the webpack production build fails.
 
 #### Scenario: Build succeeds with valid code
-- **WHEN** a pull request is opened with code that compiles successfully
-- **THEN** the build job SHALL pass and report a successful status check
+- **WHEN** a pull request compiles successfully
+- **THEN** the `build` check SHALL pass
 
 #### Scenario: Build fails with invalid code
-- **WHEN** a pull request is opened with code that causes a webpack build error
-- **THEN** the build job SHALL fail and report a failed status check
+- **WHEN** a pull request causes a webpack build error
+- **THEN** the `build` check SHALL fail
 
-### Requirement: Workflows use correct Node.js version
-All CI jobs SHALL use Node.js version 20 or later, consistent with the project's `engines` field in `package.json`.
+### Requirement: JavaScript tests run on push and pull request
+The CI pipeline SHALL run `npm test` (Vitest) on every push to `main` and every pull request targeting `main`, and SHALL fail if any test fails.
 
-#### Scenario: Node.js version matches project requirements
-- **WHEN** any CI job executes
-- **THEN** the Node.js runtime version SHALL be 20.x
+#### Scenario: JS tests pass
+- **WHEN** a pull request leaves every Vitest test passing
+- **THEN** the `test-js` check SHALL pass
 
-### Requirement: Workflows operate in the correct working directory
-All CI job steps that run npm commands SHALL execute within the `talk_browser/` subdirectory where `package.json` is located.
+#### Scenario: JS test fails
+- **WHEN** a pull request makes a Vitest test fail
+- **THEN** the `test-js` check SHALL fail
 
-#### Scenario: npm install runs in subdirectory
-- **WHEN** the CI pipeline runs `npm ci`
-- **THEN** it SHALL execute in the `talk_browser/` directory and install dependencies from the `talk_browser/package.json`
+### Requirement: PHP tests run without a Nextcloud server
+The CI pipeline SHALL run `vendor/bin/phpunit` after `composer install` on PHP 8.1 and PHP 8.4, on every push to `main` and every pull request targeting `main`, using the stubs in `tests/php/stubs.php` and no Nextcloud server.
 
-#### Scenario: lint and build scripts run in subdirectory
-- **WHEN** the CI pipeline runs `npm run lint` or `npm run build`
-- **THEN** the commands SHALL execute in the `talk_browser/` directory
+#### Scenario: PHP tests pass on both versions
+- **WHEN** a pull request leaves every PHPUnit test passing
+- **THEN** the `test-php (8.1)` and `test-php (8.4)` checks SHALL both pass
 
-### Requirement: Lint and build jobs run independently
-The lint and build jobs SHALL run in parallel and SHALL NOT depend on each other. A failure in one job SHALL NOT prevent the other job from executing.
+#### Scenario: PHP test fails
+- **WHEN** a pull request makes a PHPUnit test fail
+- **THEN** each `test-php` check whose PHP version fails SHALL fail
 
-#### Scenario: Build runs even if lint fails
-- **WHEN** a pull request triggers both the lint and build jobs and the lint job fails
-- **THEN** the build job SHALL still execute independently and report its own status
+#### Scenario: No Nextcloud server needed
+- **WHEN** the `test-php` job runs
+- **THEN** it SHALL NOT install or start a Nextcloud server
+
+### Requirement: Workflows use Node.js 20
+Every CI job that runs npm SHALL use Node.js 20.x, consistent with the `engines` field in `talk_browser/package.json`.
+
+#### Scenario: Node.js version
+- **WHEN** a job runs `npm ci`
+- **THEN** the Node.js runtime SHALL be 20.x
+
+### Requirement: Jobs run in the app directory
+Every CI step that runs npm, composer or phpunit SHALL run in `talk_browser/`.
+
+#### Scenario: Dependencies install from the app directory
+- **WHEN** a job runs `npm ci` or `composer install`
+- **THEN** it SHALL read `talk_browser/package.json` or `talk_browser/composer.json`
+
+#### Scenario: Scripts run from the app directory
+- **WHEN** a job runs lint, build, `npm test` or `vendor/bin/phpunit`
+- **THEN** the command SHALL run in `talk_browser/`
+
+### Requirement: Jobs run independently
+The `lint`, `build`, `test-js` and `test-php` jobs SHALL NOT depend on each other, and a failure in one SHALL NOT stop another from running. The PHP matrix SHALL NOT fail fast.
+
+#### Scenario: Other jobs run when lint fails
+- **WHEN** the `lint` job fails
+- **THEN** `build`, `test-js` and `test-php` SHALL still run and report their own status
+
+#### Scenario: Both PHP versions report
+- **WHEN** `test-php (8.1)` fails
+- **THEN** `test-php (8.4)` SHALL still run to completion
+
+### Requirement: CI checks are required on main
+The `main` branch SHALL require the `lint`, `build`, `test-js`, `test-php (8.1)` and `test-php (8.4)` checks to pass before a pull request merges.
+
+#### Scenario: Failing check blocks merge
+- **WHEN** a pull request targeting `main` has a failing or missing required check
+- **THEN** GitHub SHALL NOT allow it to merge
+
+#### Scenario: Protection is inspectable
+- **WHEN** `gh api repos/codecicada/talk_browser/branches/main/protection/required_status_checks` is queried
+- **THEN** its contexts SHALL list the five check names above

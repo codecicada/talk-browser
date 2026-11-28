@@ -1,50 +1,61 @@
 ## Context
 
-The Talk Browser Nextcloud app lives in the `talk_browser/` subdirectory of the repository at `github.com/codecicada/talk_browser`. It uses a standard Nextcloud frontend stack: Vue 2, webpack via `@nextcloud/webpack-vue-config`, and ESLint via `@nextcloud/eslint-config`. The project has `lint` and `build` npm scripts defined but no automated CI to run them. All quality checks are currently manual.
+The app lives in `talk_browser/` of `codecicada/talk_browser`, a public
+GitHub repository with no CI. It has `lint` and `build` npm scripts, Vitest
+(`npm test`, `tests/js/`) and PHPUnit 10.5 (`phpunit.xml`, `tests/php/`).
+The PHPUnit bootstrap loads `tests/php/stubs.php`, which stubs the `OCP`
+classes the controllers use, so no Nextcloud server is needed. There is no
+`composer.lock`. `appinfo/info.xml` requires PHP 8.1 or newer and Nextcloud
+29 to 34; `package.json` requires Node 20 or newer.
 
-GitHub Actions is the natural CI platform since the repo is hosted on GitHub. The npm project requires Node.js >= 20.
+The OpenSpec change flow's "verified green" step needs named checks on the
+pull request's head SHA. Without CI it has nothing to verify.
 
-## Goals / Non-Goals
+## Decision
 
-**Goals:**
-- Automatically run ESLint on every push and pull request to catch code quality issues early
-- Automatically verify the webpack production build succeeds on every pull request
-- Provide clear pass/fail status checks on PRs so reviewers can trust the code compiles and passes lint
-- Keep workflow configuration simple and maintainable
+1. **One workflow file**, `.github/workflows/ci.yml`, with four jobs:
+   `lint`, `build`, `test-js`, `test-php`. Each job is a separate check.
+2. **Triggers**: `push` to `main` and `pull_request` targeting `main`. Every
+   job runs on both events, so a push and a pull request report the same
+   checks.
+3. **Node 20** via `actions/setup-node@v4` with npm caching, for every job
+   that runs npm. Install with `npm ci` from `package-lock.json`.
+4. **PHP matrix 8.1 and 8.4** via `shivammathur/setup-php@v2`, `fail-fast:
+   false`. 8.1 is the app's floor; 8.4 is the newest PHPUnit 10.5 supports.
+   Check names: `test-php (8.1)`, `test-php (8.4)`.
+5. **`composer install` without a lock file**: it resolves `phpunit/phpunit
+   ^10.5` on each run. Committing a lock is left for later.
+6. **`defaults.run.working-directory: talk_browser`** on every job.
+7. **No `needs:` between jobs**: all run in parallel and report on their own.
+8. **Branch protection is a repository setting**, applied by a human with
+   `gh api` once the checks have reported at least once. It requires the five
+   check names in Decision 1 and 4.
+9. **No app version bump**: `.github/` is not in the release archive, so the
+   shipped app does not change.
 
-**Non-Goals:**
-- Automated testing (deferred to `add-test-infrastructure` change)
-- Deployment or release automation
-- Code coverage reporting
-- Caching optimizations beyond npm's built-in cache
-- Support for CI platforms other than GitHub Actions
+## Consequences
 
-## Decisions
+- Every pull request shows five checks, which `/verify-green` can confirm
+  by name.
+- PHPUnit may move to a new 10.5.x patch between runs, since there is no lock.
+- `.eslintrc.js` extends `@nextcloud/eslint-config/vue3` while the app uses
+  Vue 2. The first CI run may surface lint errors that were never checked;
+  fixing them is in scope if they block the `lint` check.
+- Renaming a job or matrix entry later breaks the branch-protection contexts
+  until they are updated.
+- The repository is public, so Actions minutes are free.
 
-### Single workflow file vs. separate files
-**Decision**: Use a single workflow file (`.github/workflows/ci.yml`) with two jobs: `lint` and `build`.
+## Alternatives
 
-**Rationale**: A single file is easier to maintain for a small project. Both jobs share the same setup steps (checkout, Node.js, npm install). Separate jobs within one workflow still run in parallel and produce independent status checks. If the project grows significantly, splitting into separate files is straightforward.
-
-**Alternative considered**: Two separate workflow files (`lint.yml`, `build.yml`). Rejected because it duplicates trigger configuration and increases maintenance surface for minimal benefit.
-
-### Node.js version strategy
-**Decision**: Use Node.js 20 via `actions/setup-node@v4` with npm caching enabled.
-
-**Rationale**: The project's `engines` field requires `node >= 20`. Using a single pinned major version keeps CI predictable. The `setup-node` action's built-in npm caching reduces install times without additional configuration.
-
-### Working directory handling
-**Decision**: Set `working-directory: talk_browser/` on each job's `defaults.run` block.
-
-**Rationale**: The npm project is in a subdirectory, not the repo root. Setting the default working directory at the job level avoids repeating `cd talk_browser` in every step.
-
-### Trigger configuration
-**Decision**: Trigger on `push` to `main`/`master` and on `pull_request` targeting those branches. The lint job runs on both events; the build job runs only on `pull_request`.
-
-**Rationale**: Lint on push to main catches issues merged without PR. Build verification is most valuable on PRs (to gate merges) and is expensive enough to skip on direct pushes to main where the code is already merged.
-
-## Risks / Trade-offs
-
-- **[Risk] CI minutes consumption** → GitHub provides 2,000 free minutes/month for private repos. The lint and build jobs are lightweight (< 2 min each). Monitor usage if PR volume increases significantly.
-- **[Risk] ESLint config mismatch with `@nextcloud/eslint-config/vue3`** → The `.eslintrc.js` extends `vue3` but the project uses Vue 2. CI may surface lint errors that were previously ignored locally. Mitigation: fix any lint errors in a separate commit before or alongside this change.
-- **[Trade-off] No test job yet** → The CI pipeline will initially only cover lint and build. This is intentional — test infrastructure is a separate change. The workflow structure supports adding a `test` job later.
+- **Separate workflow files per job**: rejected; duplicates triggers for no
+  benefit at this size.
+- **Build on pull requests only**: rejected; checks on `main` would then
+  differ from checks on pull requests, and the cost saving is nil on a public
+  repository.
+- **PHP 8.1 only**: rejected; nothing would catch breakage on newer PHP.
+- **Full matrix 8.1 to 8.4**: rejected; four checks for stubbed unit tests
+  adds time with little coverage.
+- **Run PHPUnit inside a Nextcloud server container**: rejected; the stubs
+  make it unnecessary.
+- **`openspec validate --specs --strict` as a check**: deferred; the existing
+  specs fail it today.
