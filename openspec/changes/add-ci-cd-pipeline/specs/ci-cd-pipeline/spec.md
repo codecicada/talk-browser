@@ -89,5 +89,5 @@ The `main` branch SHALL require the `lint`, `build`, `test-js`, `test-php (8.1)`
 - **THEN** GitHub SHALL NOT allow it to merge
 
 #### Scenario: Protection is inspectable
-- **WHEN** `gh api repos/codecicada/talk_browser/branches/main/protection/required_status_checks` is queried
+- **WHEN** `gh api repos/codecicada/talk-browser/branches/main/protection/required_status_checks` is queried
 - **THEN** its contexts SHALL list the five check names above

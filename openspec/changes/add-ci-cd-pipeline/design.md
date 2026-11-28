@@ -1,6 +1,6 @@
 ## Context
 
-The app lives in `talk_browser/` of `codecicada/talk_browser`, a public
+The app lives in `talk_browser/` of `codecicada/talk-browser`, a public
 GitHub repository with no CI. It has `lint` and `build` npm scripts, Vitest
 (`npm test`, `tests/js/`) and PHPUnit 10.5 (`phpunit.xml`, `tests/php/`).
 The PHPUnit bootstrap loads `tests/php/stubs.php`, which stubs the `OCP`

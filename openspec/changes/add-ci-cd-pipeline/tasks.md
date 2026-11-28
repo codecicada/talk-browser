@@ -53,7 +53,7 @@
 
 ## 5. Branch protection
 
-- [ ] 5.1 After 3.1 is green, ask the human, then require the five checks on `main` with `gh api -X PUT repos/codecicada/talk_browser/branches/main/protection` (contexts `lint`, `build`, `test-js`, `test-php (8.1)`, `test-php (8.4)`; `strict: true`).
+- [ ] 5.1 After 3.1 is green, ask the human, then require the five checks on `main` with `gh api -X PUT repos/codecicada/talk-browser/branches/main/protection` (contexts `lint`, `build`, `test-js`, `test-php (8.1)`, `test-php (8.4)`; `strict: true`).
   - tdd: no — repository setting
-  - verify: `gh api repos/codecicada/talk_browser/branches/main/protection/required_status_checks --jq '.contexts'` lists the five names
+  - verify: `gh api repos/codecicada/talk-browser/branches/main/protection/required_status_checks --jq '.contexts'` lists the five names
   - accept: the human confirmed before the call ran
