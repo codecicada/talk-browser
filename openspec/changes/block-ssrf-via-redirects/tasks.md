@@ -84,16 +84,18 @@ All commands run from `talk_browser/`. There is no local PHP, so run it through 
 
 ## 5. Integration checks
 
-- [ ] 5.1 Run the whole suite on both CI PHP versions: `PHPUNIT`, then the same command with `php:8.4-cli`. Then run `npm run lint`.
+- [x] 5.1 Run the whole suite on both CI PHP versions: `PHPUNIT`, then the same command with `php:8.4-cli`. Then run `npm run lint`.
   - tdd: no — integration run
   - Acceptance: all three are green
-- [ ] 5.2 Smoke test on the repo's `docker-compose.yml` Nextcloud with this build synced:
+  - result: PHP 8.1 `OK (73 tests, 118 assertions)`, PHP 8.4 `OK (73 tests, 118 assertions)`, `npm run lint` exit 0, `npm test` 17 passed
+- [x] 5.2 Smoke test on the repo's `docker-compose.yml` Nextcloud with this build synced:
   - `/apps/talk_browser/api/og-meta?url=https://example.com/` returns a title
   - a URL that redirects to `http://127.0.0.1/` returns nulls
   - repeat both with `occ config:system:set allow_local_remote_servers --value=true --type=boolean`, then reset that setting
 
   - tdd: no — exercises the real `IClientService`, which the stubs cannot
   - Acceptance: results recorded in the PR description; no host details from production
+  - result (NC 31.0.14 dev stack): public page gives a title; redirect to `127.0.0.1` gives nulls (meta) and 204 (image), both with the default setting and with `allow_local_remote_servers=true`; public-to-public redirect is followed; `127.0.0.1` inside the container serves a live page, so the block is the app's check; setting deleted afterwards
 
 ## Workflow follow-up
 
