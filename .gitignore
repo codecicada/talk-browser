@@ -4,3 +4,4 @@ node_modules/
 .opencode/
 .claude/*
 !.claude/skills/
+*.zip
