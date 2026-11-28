@@ -1,0 +1,31 @@
+## ADDED Requirements
+
+### Requirement: PHP route tab pattern matches frontend tab IDs
+The PHP route pattern for the `{tab}` segment in `appinfo/routes.php` SHALL accept exactly the same set of tab identifiers used by the frontend in `src/constants.js` TABS array and `src/App.vue` VALID_TABS array. The canonical tab IDs are: `overview`, `media`, `file`, `audio`, `voice`, `links`, `location`, `other`.
+
+#### Scenario: Page refresh on the file tab
+- **WHEN** a user is on `/apps/talk_browser/{token}/file` and refreshes the page
+- **THEN** the PHP router SHALL match the route and serve the SPA shell, and the frontend SHALL restore the "file" tab
+
+#### Scenario: Page refresh on the voice tab
+- **WHEN** a user is on `/apps/talk_browser/{token}/voice` and refreshes the page
+- **THEN** the PHP router SHALL match the route and serve the SPA shell, and the frontend SHALL restore the "voice" tab
+
+#### Scenario: Page refresh on the location tab
+- **WHEN** a user is on `/apps/talk_browser/{token}/location` and refreshes the page
+- **THEN** the PHP router SHALL match the route and serve the SPA shell, and the frontend SHALL restore the "location" tab
+
+#### Scenario: Direct navigation to a valid tab URL
+- **WHEN** a user navigates directly to `/apps/talk_browser/{token}/{tab}` where `{tab}` is any of `overview`, `media`, `file`, `audio`, `voice`, `links`, `location`, `other`
+- **THEN** the PHP router SHALL accept the URL and the SPA SHALL display the corresponding tab
+
+#### Scenario: Invalid tab slug is rejected
+- **WHEN** a user navigates to `/apps/talk_browser/{token}/invalid`
+- **THEN** the PHP router SHALL NOT match the route, resulting in a 404 response
+
+### Requirement: Tab identifier consistency across layers
+The set of valid tab identifiers SHALL be defined in exactly two places — the PHP `$tabPattern` in `appinfo/routes.php` and the frontend `TABS` array in `src/constants.js` — and these two sets MUST be identical. A cross-reference comment SHALL exist in both files to help developers maintain sync.
+
+#### Scenario: Developer adds a new tab
+- **WHEN** a developer adds a new tab entry to `src/constants.js` TABS array
+- **THEN** the cross-reference comment in that file SHALL remind them to also update `appinfo/routes.php`, and vice versa

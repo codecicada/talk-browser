@@ -1,0 +1,34 @@
+schema: spec-driven
+
+# Project context (optional)
+# This is shown to AI when creating artifacts.
+# Add your tech stack, conventions, style guides, domain knowledge, etc.
+# Example:
+#   context: |
+#     Tech stack: TypeScript, React, Node.js
+#     We use conventional commits
+#     Domain: e-commerce platform
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always include a "Non-goals" section
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+rules:
+  proposal:
+    - Keep proposals under 150 words
+    - Always include a "Non-goals" section
+    - Lead with a 3-bullet TL;DR
+  design:
+    - "ADR format only: Context, Decision, Consequences, Alternatives. No tutorials."
+  specs:
+    - Terse requirements; let Given/When/Then scenarios carry the detail
+  tasks:
+    - Atomic tasks, 2-5 minutes each, with file paths and verification steps
+    - Include acceptance criteria per task
+    - "Under each task, declare `- tdd: yes|no — <reason>` at propose; a done `tdd: yes` task records `- red: <command> → <failing line>` from before the fix"

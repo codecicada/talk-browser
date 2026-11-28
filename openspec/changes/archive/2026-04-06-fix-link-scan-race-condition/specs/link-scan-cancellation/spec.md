@@ -1,0 +1,34 @@
+## ADDED Requirements
+
+### Requirement: Link scan cancellation on conversation switch
+The `loadLinks()` loop SHALL be cancelled when `reset()` is called. After cancellation, the loop MUST NOT write any further data to `items`, `linkMap`, `cursor`, or `hasMore`.
+
+#### Scenario: User switches conversation while link scan is in progress
+- **WHEN** `loadLinks()` is iterating through chat history for conversation A and `reset()` is called (due to switching to conversation B)
+- **THEN** the in-progress loop for conversation A MUST stop before its next page fetch and MUST NOT update any reactive state after the reset
+
+#### Scenario: Reset clears state even with active scan
+- **WHEN** `reset()` is called while `loadLinks()` is awaiting a network response
+- **THEN** the reactive state (`items`, `linkMap`, `cursor`, `hasMore`, `error`) MUST be cleared immediately by `reset()`, and when the pending network response resolves, the loop MUST discard the result without writing to state
+
+### Requirement: Single active link scan per composable instance
+The composable MUST ensure that at most one `loadLinks()` scan is running at any time. If `load()` is called while a previous scan is still in progress, the previous scan MUST be cancelled before the new one starts.
+
+#### Scenario: Rapid consecutive load calls
+- **WHEN** `load()` is called twice in quick succession for the same composable instance (e.g. due to rapid conversation switches)
+- **THEN** only the second scan SHALL run to completion; the first scan MUST be cancelled and MUST NOT write stale data
+
+#### Scenario: New load after reset starts fresh
+- **WHEN** `reset()` is called followed by `load()` for a new conversation
+- **THEN** the new `load()` SHALL start a fresh scan with an empty `linkMap` and the cancelled scan from the previous conversation MUST NOT interfere
+
+### Requirement: Generation counter mechanism
+The composable SHALL use a monotonically incrementing generation counter to detect cancellation. Each call to `reset()` or each new invocation of `loadLinks()` MUST increment the counter. The loop MUST compare its captured generation value against the current counter before each page fetch and before each state write.
+
+#### Scenario: Generation mismatch stops the loop
+- **WHEN** the loop's captured generation value differs from the current `scanGeneration` at the start of an iteration
+- **THEN** the loop MUST exit immediately without fetching the next page or modifying reactive state
+
+#### Scenario: Generation mismatch after fetch completes
+- **WHEN** a page fetch completes but the generation counter has been incremented during the await
+- **THEN** the loop MUST discard the fetched results and exit without writing to `items.value` or `linkMap.value`
