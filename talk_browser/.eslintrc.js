@@ -1,7 +1,7 @@
 module.exports = {
 	root: true,
 	extends: [
-		'@nextcloud/eslint-config/vue3',
+		'@nextcloud',
 	],
 	rules: {
 		// Allow console during development

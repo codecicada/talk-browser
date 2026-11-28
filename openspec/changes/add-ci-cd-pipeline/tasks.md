@@ -23,6 +23,19 @@
   - tdd: no — runs existing commands
   - verify: each command exits 0
   - accept: if `npm run lint` fails, fix the reported errors in `talk_browser/src/` until it passes
+- [x] 2.2 In `talk_browser/.eslintrc.js`, change `extends` from `'@nextcloud/eslint-config/vue3'` to `'@nextcloud'` (the app uses Vue 2).
+  - tdd: no — lint configuration
+  - red: `npm run lint` → 380 errors under the `vue3` preset
+  - verify: `npx eslint --print-config src/main.js | grep -c vue3` prints `0`
+  - accept: no `vue/no-deprecated-destroyed-lifecycle` errors remain
+- [ ] 2.3 Run `npx eslint --ext .js,.vue src/ --fix` in `talk_browser/` and commit only its output.
+  - tdd: no — mechanical whitespace fixes
+  - verify: `git diff --stat` touches only `talk_browser/src/`; `npm run build && npm test` pass
+  - accept: the commit contains no hand edits
+- [ ] 2.4 Fix the remaining errors by hand: `no-new` in `src/main.js`, `vue/no-reserved-keys` for `_observer`/`_limiter`/`_destroyed` in `src/components/LinkList.vue` (rename to `$_` prefix), `n/no-extraneous-import` for `@nextcloud/auth` (declare it in `package.json`).
+  - tdd: no — lint fixes with no behavior change; `npm test` guards regressions
+  - verify: `npm run lint` exits 0; `npm run build && npm test` pass
+  - accept: every renamed key is renamed at all its uses
 
 ## 3. CI verification
 

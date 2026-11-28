@@ -32,15 +32,21 @@ pull request's head SHA. Without CI it has nothing to verify.
    check names in Decision 1 and 4.
 9. **No app version bump**: `.github/` is not in the release archive, so the
    shipped app does not change.
+10. **ESLint uses the Vue 2 preset.** `.eslintrc.js` extended
+    `@nextcloud/eslint-config/vue3` while the app uses Vue 2; lint was never
+    run and failed with 380 errors, some of them Vue 3 advice that breaks Vue 2
+    (`destroyed` to `unmounted`). Switch to `extends: ['@nextcloud']`, apply
+    `eslint --fix` in a formatting-only commit, and fix the remaining errors
+    by hand.
 
 ## Consequences
 
 - Every pull request shows five checks, which `/verify-green` can confirm
   by name.
 - PHPUnit may move to a new 10.5.x patch between runs, since there is no lock.
-- `.eslintrc.js` extends `@nextcloud/eslint-config/vue3` while the app uses
-  Vue 2. The first CI run may surface lint errors that were never checked;
-  fixing them is in scope if they block the `lint` check.
+- Making `lint` pass touches 17 files in `talk_browser/src/`, almost all
+  template whitespace. The formatting lands in its own commit so the
+  behavior changes stay reviewable.
 - Renaming a job or matrix entry later breaks the branch-protection contexts
   until they are updated.
 - The repository is public, so Actions minutes are free.
