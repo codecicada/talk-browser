@@ -177,11 +177,6 @@ Pagination uses the `X-Chat-Last-Given` response header as a cursor.
 
 ---
 
-## App Store publishing (when ready)
+## Releasing
 
-1. Update `appinfo/info.xml` — bump `<version>`, set real author/email/repo URLs.
-2. Build production assets: `cd talk_browser && npm ci && npm run build`
-3. Strip dev files: `node_modules/`, `src/`, `package*.json`, `webpack.config.js`
-4. Sign the app with your Nextcloud code-signing certificate.
-5. Pack as `talk_browser.tar.gz` (root entry must be the folder name).
-6. Create a GitHub Release, attach the tarball, publish at https://apps.nextcloud.com.
+See [RELEASING.md](RELEASING.md): version bump, `make release`, tagging, the GitHub release, and installing on a Nextcloud server.

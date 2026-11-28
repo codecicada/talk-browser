@@ -1,4 +1,11 @@
-## ADDED Requirements
+# release-archive Specification
+
+## Purpose
+
+Defines how `make release` builds the distributable Talk Browser archive: a
+versioned zip holding only the files a Nextcloud server needs to run the app.
+
+## Requirements
 
 ### Requirement: release target builds and packages the app
 Running `make release` from the `talk_browser/` directory SHALL produce a versioned zip archive of the app containing only runtime files, ready for distribution as a Nextcloud app.
@@ -23,3 +30,17 @@ The `help` target output SHALL include an entry for `release` describing its pur
 #### Scenario: Help lists the release target
 - **WHEN** the developer runs `make help` from `talk_browser/`
 - **THEN** the output includes a line for `release` explaining it builds and packages the app for distribution
+
+### Requirement: release refuses mismatched versions
+Before building, `make release` SHALL compare the `<version>` in `appinfo/info.xml` with the `version` in `package.json` and fail, naming both values, when they differ. The same check SHALL be runnable on its own as `make check-version`.
+
+#### Scenario: Versions match
+- **WHEN** `info.xml` and `package.json` both declare `1.0.13`
+- **AND** the developer runs `make check-version` from `talk_browser/`
+- **THEN** the command exits 0
+
+#### Scenario: Versions differ
+- **WHEN** `info.xml` declares `1.0.13` and `package.json` declares `1.0.12`
+- **AND** the developer runs `make check-version` or `make release` from `talk_browser/`
+- **THEN** the command exits non-zero before any build or archive step runs
+- **AND** its output names both `1.0.13` and `1.0.12`
