@@ -37,23 +37,27 @@ Requirement and scenario text stays byte-for-byte unchanged.
 
 ## 2. Release archive without css/
 
-- [ ] 2.1 In `talk_browser/tests/js/releaseVersion.test.js`, add a `make release` case with matching versions. In the temp app, create the six runtime folders, each holding one file, plus `css/stray.css` and `src/main.js`. Run `make release` with the stub `npm`. List the zip written to the temp root (`unzip -Z1`) and assert that its top-level folders under `talk_browser/` are exactly `appinfo`, `img`, `js`, `l10n`, `lib` and `templates`.
+- [x] 2.1 In `talk_browser/tests/js/releaseVersion.test.js`, add a `make release` case with matching versions. In the temp app, create the six runtime folders, each holding one file, plus `css/stray.css` and `src/main.js`. Run `make release` with the stub `npm`. List the zip written to the temp root (`unzip -Z1`) and assert that its top-level folders under `talk_browser/` are exactly `appinfo`, `img`, `js`, `l10n`, `lib` and `templates`.
   - tdd: yes — archive contents are directly testable through the zip listing
   - Accept: `npm test` from `talk_browser/` fails before 2.2 with `css` in the listing; the red line is recorded here.
+  - red: `npm test` → `AssertionError: expected [ 'appinfo', 'css', 'img', 'js', …(3) ] to deeply equal [ Array(6) ]`; 1 failed, 13 passed
 
-- [ ] 2.2 In `talk_browser/Makefile`, remove the `$(APP_ID)/css \` line from the `release` zip command.
+- [x] 2.2 In `talk_browser/Makefile`, remove the `$(APP_ID)/css \` line from the `release` zip command.
   - tdd: yes — turns 2.1 green
   - Accept: `npm test` passes; `make -n release` from `talk_browser/` names no `css` path.
+  - done: `npm test` 14/14; `make -n release | grep -c css` → 0
 
 ## 3. Integration
 
-- [ ] 3.1 Scan `git diff origin/main` and the commit messages for private details: no host, IP address, VM id or personal path from the maintainer's environment.
+- [x] 3.1 Scan `git diff origin/main` and the commit messages for private details: no host, IP address, VM id or personal path from the maintainer's environment.
   - tdd: no — review of a public diff
   - Accept: the scan finds nothing.
+  - done: only hit is the public RFC address ranges already in `ssrf-protection`, shown as diff context
 
-- [ ] 3.2 Run `openspec validate repair-main-spec-structure --strict` and `openspec validate --specs --strict` from the repo root.
+- [x] 3.2 Run `openspec validate repair-main-spec-structure --strict` and `openspec validate --specs --strict` from the repo root.
   - tdd: no — validates planning artifacts
   - Accept: both pass.
+  - done: change valid; `Totals: 14 passed, 0 failed (14 items)`
 
 ## Workflow follow-up
 
