@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="talk_browser/img/app.svg">
-    <img src="talk_browser/img/app-dark.svg" alt="Talk Browser logo" width="96" height="96">
-  </picture>
+  <img src=".github/readme-logo.svg" alt="Talk Browser logo" width="96" height="96">
 </p>
 
 <h1 align="center">Talk Browser</h1>
