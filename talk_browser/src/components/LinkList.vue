@@ -122,13 +122,18 @@ export default {
 			ogBlobUrls: {},
 			// Map of item.url → { title: string|null, description: string|null }
 			ogMeta: {},
-			// IntersectionObserver instance for lazy OG meta fetching
-			_observer: null,
-			// ConcurrencyLimiter instance for OG meta requests
-			_limiter: null,
-			// Guard: set to true in beforeDestroy to prevent post-destroy $set calls
-			_destroyed: false,
 		}
+	},
+
+	created() {
+		// Non-reactive instance state. Vue 2 never proxies data() keys that
+		// start with '_', so these are plain properties set here instead.
+		// IntersectionObserver instance for lazy OG meta fetching
+		this._observer = null
+		// ConcurrencyLimiter instance for OG meta requests
+		this._limiter = null
+		// Guard: set to true in beforeDestroy to prevent post-destroy $set calls
+		this._destroyed = false
 	},
 
 	computed: {

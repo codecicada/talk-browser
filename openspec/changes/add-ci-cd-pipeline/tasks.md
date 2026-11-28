@@ -19,7 +19,7 @@
 
 ## 2. Local verification
 
-- [ ] 2.1 In `talk_browser/`, run `npm ci && npm run lint && npm run build && npm test`.
+- [x] 2.1 In `talk_browser/`, run `npm ci && npm run lint && npm run build && npm test`.
   - tdd: no — runs existing commands
   - verify: each command exits 0
   - accept: if `npm run lint` fails, fix the reported errors in `talk_browser/src/` until it passes
@@ -32,10 +32,10 @@
   - tdd: no — mechanical whitespace fixes
   - verify: `git diff --stat` touches only `talk_browser/src/`; `npm run build && npm test` pass
   - accept: the commit contains no hand edits
-- [ ] 2.4 Fix the remaining errors by hand: `no-new` in `src/main.js`, `vue/no-reserved-keys` for `_observer`/`_limiter`/`_destroyed` in `src/components/LinkList.vue` (rename to `$_` prefix), `n/no-extraneous-import` for `@nextcloud/auth` (declare it in `package.json`).
+- [x] 2.4 Fix the remaining errors by hand: `no-new` in `src/main.js`, `vue/no-reserved-keys` for `_observer`/`_limiter`/`_destroyed` in `src/components/LinkList.vue` (move them out of `data()` into `created()`: Vue 2 never proxies `_` keys), `n/no-extraneous-import` for `@nextcloud/auth` (declare it in `package.json`).
   - tdd: no — lint fixes with no behavior change; `npm test` guards regressions
   - verify: `npm run lint` exits 0; `npm run build && npm test` pass
-  - accept: every renamed key is renamed at all its uses
+  - accept: lint exits 0 with no errors; uses of the three properties are unchanged
 
 ## 3. CI verification
 
