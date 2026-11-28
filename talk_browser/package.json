@@ -1,6 +1,6 @@
 {
   "name": "talk_browser",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "description": "Browse Nextcloud Talk conversation content by type",
   "private": true,
   "scripts": {
