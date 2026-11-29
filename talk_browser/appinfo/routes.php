@@ -3,15 +3,16 @@
 declare(strict_types=1);
 
 // Talk tokens are lowercase alphanumeric strings (typically 8–12 chars).
-// The requirement below ensures {token} and {tab} never match reserved words
-// like "api" used by our own internal endpoints.
+// {token} cannot contain "/" and {tab} accepts only the tab ids below, so no
+// /api/* path of our own endpoints can match the token routes
+// (checked by tests/js/routesSync.test.js).
 $tokenPattern = '[a-z0-9]+';
 // IMPORTANT: Keep in sync with TABS[].id in src/constants.js
 $tabPattern   = 'overview|media|file|audio|voice|links|location|other';
 
 return [
     'routes' => [
-        // OG image proxy — lives under /api/ which is excluded from {token} by requirement below
+        // OG image proxy — lives under /api/, which the {token} requirements below cannot match
         [
             'name'         => 'og_image#proxy',
             'url'          => '/api/og-image',
