@@ -187,7 +187,7 @@ import {
 } from '@nextcloud/vue'
 import { translate as t } from '@nextcloud/l10n'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
-import { generateUrl } from '@nextcloud/router'
+import { generateUrl, getRootUrl } from '@nextcloud/router'
 
 import ConversationPicker from './components/ConversationPicker.vue'
 import ContentTabs from './components/ContentTabs.vue'
@@ -204,6 +204,7 @@ import { useConversations } from './composables/useConversations.js'
 import { useSharedItems } from './composables/useSharedItems.js'
 import { fetchShareOverview } from './api/talk.js'
 import { TABS, CONVERSATION_TYPE } from './constants.js'
+import { buildAppPath, parseAppPath } from './utils/path.js'
 
 export default {
 	name: 'App',
@@ -235,19 +236,12 @@ export default {
 		const BASE = generateUrl('/apps/talk_browser').replace(/\/$/, '')
 
 		function parsePath() {
-			// Strip the base prefix, then split the remainder
-			const rest = window.location.pathname.replace(BASE, '').replace(/^\//, '')
-			const [rawToken, rawTab] = rest.split('/')
-			return {
-				token: rawToken ? decodeURIComponent(rawToken) : null,
-				tab: VALID_TABS.includes(rawTab) ? rawTab : null,
-			}
+			// Accepts both the pretty and the /index.php/ form of the app path
+			return parseAppPath(window.location.pathname, getRootUrl(), VALID_TABS)
 		}
 
 		function updatePath(token, tab, push = true) {
-			const path = token
-				? `${BASE}/${encodeURIComponent(token)}/${tab ?? 'overview'}`
-				: `${BASE}/`
+			const path = buildAppPath(BASE, token, tab)
 			if (window.location.pathname !== path) {
 				if (push) {
 					window.history.pushState({ token, tab }, '', path)

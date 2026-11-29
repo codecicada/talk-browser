@@ -27,8 +27,8 @@ export function readSeed() {
 }
 
 /**
- * The app URL for a conversation and tab. The dev stack serves pretty URLs,
- * and the app reads its state from the path in the form it generates itself.
+ * The app URL for a conversation and tab. The dev stack serves pretty URLs;
+ * the app reads this form and the /index.php/ form, and writes this one.
  * @param {string} [token]
  * @param {string} [tab]
  */
