@@ -58,7 +58,7 @@ The suite SHALL prove that `safeUrl()` returns http and https URLs unchanged and
 - **THEN** it SHALL return `null`
 
 ### Requirement: safeWebdavUrl test coverage
-The suite SHALL prove that `safeWebdavUrl()` builds `<root>/remote.php/webdav/<path>`, encodes each segment, and rejects dot segments.
+The suite SHALL prove that `safeWebdavUrl()` builds `<root>/remote.php/webdav/<path>`, encodes each segment, trims leading and trailing slashes, and rejects dot and empty segments.
 
 #### Scenario: Path under the root
 - **GIVEN** `getRootUrl()` returns `''`
@@ -75,6 +75,19 @@ The suite SHALL prove that `safeWebdavUrl()` builds `<root>/remote.php/webdav/<p
 
 #### Scenario: Dot segments rejected
 - **WHEN** any segment is `.` or `..`
+- **THEN** it SHALL return `''`
+
+#### Scenario: Leading and trailing slashes trimmed
+- **GIVEN** `getRootUrl()` returns `''`
+- **WHEN** `safeWebdavUrl('/a')` or `safeWebdavUrl('a/')` is called
+- **THEN** it SHALL return `/remote.php/webdav/a`
+
+#### Scenario: Inner empty segment rejected
+- **WHEN** the path holds `//` between two segments, as in `'a//b'`
+- **THEN** it SHALL return `''`
+
+#### Scenario: Slash-only path rejected
+- **WHEN** it gets `'/'` or `'//'`
 - **THEN** it SHALL return `''`
 
 #### Scenario: Empty input rejected
