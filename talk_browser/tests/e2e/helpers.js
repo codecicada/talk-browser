@@ -11,6 +11,9 @@ export const NC_PASSWORD = process.env.NC_PASSWORD ?? 'admin'
 export const BASE_URL = (process.env.BASE_URL ?? 'http://localhost:8080').replace(/\/$/, '')
 
 export const CONVERSATION_NAME = 'E2E fixture'
+// An empty second conversation, for flows that switch between two. Its name
+// must not contain CONVERSATION_NAME: role queries match names by substring.
+export const CONVERSATION_NAME_B = 'E2E second room'
 export const LINK_URL = 'https://example.com/e2e-link'
 export const IMAGE_NAME = 'e2e-pixel.png'
 export const FILE_NAME = 'e2e-notes.txt'
@@ -21,7 +24,7 @@ export const AUTH_FILE = join(here, '.auth', 'admin.json')
 // Every tab id, in the order of the tab bar (src/constants.js TABS).
 export const TAB_IDS = ['overview', 'media', 'file', 'audio', 'voice', 'links', 'location', 'other']
 
-/** @return {{ token: string, linkMessageId: number }} */
+/** @return {{ token: string, tokenB: string, linkMessageId: number }} */
 export function readSeed() {
 	return JSON.parse(readFileSync(SEED_FILE, 'utf8'))
 }

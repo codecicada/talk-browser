@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from './mount.js'
 import App from '../../../src/App.vue'
 import {
@@ -215,6 +215,137 @@ describe('App', () => {
 			expect(fetchSharedItems).toHaveBeenCalledTimes(2)
 			expect(wrapper.vm.itemsError).toBe(null)
 			expect(wrapper.vm.items).toEqual([{ id: 1 }])
+		})
+	})
+
+	describe('history', () => {
+		let pushState = null
+
+		beforeEach(() => {
+			// Tab loads stay pending: these tests only watch tabs and history
+			vi.mocked(fetchSharedItems).mockReturnValue(new Promise(() => {}))
+		})
+
+		afterEach(() => {
+			pushState?.mockRestore()
+			pushState = null
+		})
+
+		/**
+		 * Choose a conversation the way a user does: through the picker.
+		 * @param {object} wrapper The mounted App
+		 * @param {string} token The conversation to pick
+		 */
+		function pick(wrapper, token) {
+			wrapper.findComponent({ name: 'ConversationPicker' }).vm.$emit('input', token)
+		}
+
+		/**
+		 * Back or Forward to an entry: the browser moves the URL, then fires popstate.
+		 * @param {{ token: string, tab: string }} state The history entry's state
+		 */
+		function popTo(state) {
+			window.history.replaceState(state, '', `/apps/talk_browser/${state.token}/${state.tab}`)
+			window.dispatchEvent(new PopStateEvent('popstate', { state }))
+		}
+
+		/** Mount on conversation A, then switch A to the media tab. */
+		async function mountOnAMedia() {
+			const wrapper = mountApp()
+			await flush()
+			expect(wrapper.vm.selectedToken).toBe('A')
+			wrapper.vm.activeTab = 'media'
+			await flush()
+			expect(window.location.pathname).toBe('/apps/talk_browser/A/media')
+			return wrapper
+		}
+
+		it('Back from B restores A on its saved tab without pushing', async () => {
+			const wrapper = await mountOnAMedia()
+			pick(wrapper, 'B')
+			await flush()
+			expect(window.location.pathname).toBe('/apps/talk_browser/B/overview')
+
+			pushState = vi.spyOn(window.history, 'pushState')
+			popTo({ token: 'A', tab: 'media' })
+			await flush()
+
+			expect(wrapper.vm.selectedToken).toBe('A')
+			expect(wrapper.vm.activeTab).toBe('media')
+			expect(window.location.pathname).toBe('/apps/talk_browser/A/media')
+			expect(pushState).not.toHaveBeenCalled()
+		})
+
+		it('Forward to B restores B on its saved tab without pushing', async () => {
+			const wrapper = await mountOnAMedia()
+			pick(wrapper, 'B')
+			await flush()
+			wrapper.vm.activeTab = 'file'
+			await flush()
+
+			pushState = vi.spyOn(window.history, 'pushState')
+			popTo({ token: 'A', tab: 'media' })
+			await flush()
+			popTo({ token: 'B', tab: 'file' })
+			await flush()
+
+			expect(wrapper.vm.selectedToken).toBe('B')
+			expect(wrapper.vm.activeTab).toBe('file')
+			expect(window.location.pathname).toBe('/apps/talk_browser/B/file')
+			expect(pushState).not.toHaveBeenCalled()
+		})
+
+		it('a restore whose URL needs rewriting replaces the entry, not pushes', async () => {
+			const wrapper = await mountOnAMedia()
+			pick(wrapper, 'B')
+			await flush()
+
+			// Back to an entry with no state and an unknown tab: parsePath() reads
+			// A, the tab falls back to overview, so the URL is rewritten to A/overview
+			pushState = vi.spyOn(window.history, 'pushState')
+			const replaceState = vi.spyOn(window.history, 'replaceState')
+			window.history.replaceState(null, '', '/apps/talk_browser/A/bogus')
+			replaceState.mockClear()
+			window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
+			await flush()
+
+			expect(wrapper.vm.selectedToken).toBe('A')
+			expect(wrapper.vm.activeTab).toBe('overview')
+			expect(window.location.pathname).toBe('/apps/talk_browser/A/overview')
+			expect(pushState).not.toHaveBeenCalled()
+			expect(replaceState).toHaveBeenCalledWith(
+				{ token: 'A', tab: 'overview' }, '', '/apps/talk_browser/A/overview',
+			)
+			replaceState.mockRestore()
+		})
+
+		it('a picker switch opens the new conversation on overview with one entry', async () => {
+			const wrapper = await mountOnAMedia()
+			wrapper.vm.highlightId = 7
+
+			pushState = vi.spyOn(window.history, 'pushState')
+			pick(wrapper, 'B')
+			await flush()
+
+			expect(wrapper.vm.selectedToken).toBe('B')
+			expect(wrapper.vm.activeTab).toBe('overview')
+			expect(wrapper.vm.highlightId).toBe(null)
+			expect(pushState).toHaveBeenCalledTimes(1)
+			expect(pushState).toHaveBeenCalledWith(
+				{ token: 'B', tab: 'overview' }, '', '/apps/talk_browser/B/overview',
+			)
+		})
+
+		it('picking the open conversation keeps its tab', async () => {
+			const wrapper = await mountOnAMedia()
+
+			pushState = vi.spyOn(window.history, 'pushState')
+			pick(wrapper, 'A')
+			await flush()
+
+			expect(wrapper.vm.selectedToken).toBe('A')
+			expect(wrapper.vm.activeTab).toBe('media')
+			expect(pushState).not.toHaveBeenCalled()
 		})
 	})
 })
