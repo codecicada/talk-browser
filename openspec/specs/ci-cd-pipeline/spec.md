@@ -72,12 +72,17 @@ The CI pipeline SHALL run `vendor/bin/phpunit` after `composer install` on PHP 8
 - **WHEN** the `test-php` job runs
 - **THEN** it SHALL NOT install or start a Nextcloud server
 
-### Requirement: Workflows use Node.js 20
-Every CI job that runs npm SHALL use Node.js 20.x, consistent with the `engines` field in `talk_browser/package.json`.
+### Requirement: Workflows use the Node.js version in .nvmrc
+Every CI job that runs npm SHALL use the Node.js version named in the root `.nvmrc`. That version SHALL be 24, consistent with the `engines` field in `talk_browser/package.json`.
 
 #### Scenario: Node.js version
 - **WHEN** a job runs `npm ci`
-- **THEN** the Node.js runtime SHALL be 20.x
+- **THEN** the Node.js runtime SHALL be 24.x
+
+#### Scenario: One version source
+- **GIVEN** the root `.nvmrc` names a Node.js version
+- **WHEN** any workflow sets up Node.js
+- **THEN** it SHALL read that version from `.nvmrc`, not from a version written in the workflow
 
 ### Requirement: Jobs run in the app directory
 Every CI step that runs npm, composer or phpunit SHALL run in `talk_browser/`, except the `e2e` workflow's Playwright steps, which SHALL run in `talk_browser/tests/e2e/`.
@@ -150,3 +155,10 @@ A separate `e2e` workflow SHALL run the Playwright smoke tests against the docke
 #### Scenario: Pull requests are unaffected
 - **WHEN** a pull request is opened against `main`
 - **THEN** the `e2e` workflow SHALL NOT run, and the required checks SHALL stay `lint`, `build`, `test-js`, `test-php (8.1)` and `test-php (8.4)`
+
+### Requirement: Actions run on a supported Node.js runtime
+Every action a workflow uses SHALL target a Node.js runtime that GitHub Actions has not deprecated.
+
+#### Scenario: No runtime deprecation warning
+- **WHEN** a CI or E2E workflow run completes
+- **THEN** none of its jobs SHALL carry a Node.js deprecation annotation

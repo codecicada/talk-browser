@@ -50,7 +50,7 @@ The app is not on the Nextcloud App Store. Each release is published as a zip on
 ### Requirements
 
 - Docker and Docker Compose
-- Node.js ≥ 20 and npm ≥ 9 on the host, for frontend builds
+- Node.js ≥ 24 and npm ≥ 11 on the host, for frontend builds
 - Composer, only to run the PHP tests
 
 ### 1. Start Nextcloud
