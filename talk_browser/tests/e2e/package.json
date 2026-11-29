@@ -1,0 +1,16 @@
+{
+  "name": "talk_browser-e2e",
+  "private": true,
+  "description": "Playwright smoke tests for Talk Browser against the docker-compose Nextcloud stack",
+  "type": "module",
+  "scripts": {
+    "seed": "node seed.mjs",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

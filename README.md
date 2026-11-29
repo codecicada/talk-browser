@@ -115,6 +115,33 @@ vendor/bin/phpunit    # PHPUnit (tests/php/)
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, build, the JS tests and the PHP tests on every push and pull request to `main`.
 
+### End-to-end smoke tests
+
+Playwright tests in `talk_browser/tests/e2e/` run against the dev stack: they open the app, switch tabs, follow a deep link, use Back and Forward, open "Go to message", and check the error boundary. They have their own `package.json`. With the stack up and `./first-boot.sh` done:
+
+```bash
+cd talk_browser/tests/e2e
+npm ci
+npx playwright install chromium
+npm run seed          # creates the "E2E fixture" conversation (re-run replaces it)
+npx playwright test
+```
+
+The seed deletes every conversation named "E2E fixture" and disables the `firstrunwizard` app on the stack it targets. `BASE_URL` (default `http://localhost:8080`) points the seed and the tests at another stack. [`.github/workflows/e2e.yml`](.github/workflows/e2e.yml) runs them nightly and on demand, not on pull requests.
+
+### Running a second stack
+
+Container names and the host port are project-scoped, so another worktree can run its own stack next to the default one:
+
+```bash
+export COMPOSE_PROJECT_NAME=tb-other NC_PORT=18080
+docker compose up -d
+./first-boot.sh                         # also uses COMPOSE_PROJECT_NAME
+docker compose down -v                  # removes only this project
+```
+
+`first-boot.sh`, `sync-app.sh` and the `make l10n-*` targets all go through `docker compose`, so they act on the project `COMPOSE_PROJECT_NAME` selects.
+
 ### Translations
 
 Strings are extracted with Nextcloud's `translationtool.phar`:
@@ -136,8 +163,8 @@ Labels defined in `src/constants.js` must also be listed in `src/l10n-strings.js
 | Sync changes | `./sync-app.sh` |
 | Stop containers | `docker compose down` |
 | Destroy volumes (full reset) | `docker compose down -v` |
-| Run occ | `docker exec -u 33 nextcloud_app php /var/www/html/occ <cmd>` |
-| View Nextcloud logs | `docker exec -u 33 nextcloud_app php /var/www/html/occ log:tail` |
+| Run occ | `docker compose exec -u 33 nextcloud php /var/www/html/occ <cmd>` |
+| View Nextcloud logs | `docker compose exec -u 33 nextcloud php /var/www/html/occ log:tail` |
 | Watch frontend | `cd talk_browser && npm run watch` |
 | Production JS build | `cd talk_browser && npm run build` |
 | Lint frontend | `cd talk_browser && npm run lint` |
@@ -152,6 +179,7 @@ Labels defined in `src/constants.js` must also be listed in `src/l10n-strings.js
 ```
 talk-browser/                           # repository root
 ├── .github/workflows/ci.yml            # lint, build, JS and PHP tests
+├── .github/workflows/e2e.yml           # nightly Playwright smoke tests
 ├── docker-compose.yml                  # Nextcloud 31 + MariaDB + fix-perms init container
 ├── docker/
 │   ├── apache/apps-dev.conf            # Apache alias for /apps-dev static asset serving
@@ -203,7 +231,7 @@ talk-browser/                           # repository root
     │       └── ErrorBoundary.vue       # catches render errors in the main view
     ├── l10n/                           # compiled translations
     ├── translationfiles/               # .pot template and .po sources
-    ├── tests/                          # js/ (Vitest) and php/ (PHPUnit)
+    ├── tests/                          # js/ (Vitest), php/ (PHPUnit), e2e/ (Playwright)
     ├── scripts/check-version.js        # info.xml and package.json must agree
     ├── Makefile                        # build, release, l10n targets
     ├── package.json
