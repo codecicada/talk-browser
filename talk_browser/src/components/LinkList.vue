@@ -20,7 +20,7 @@
 						:src="ogBlobUrls[item.id]"
 						alt=""
 						class="link-list__og-thumb"
-						loading="lazy" />
+						loading="lazy">
 					<svg v-else
 						class="link-list__link-icon"
 						viewBox="0 0 24 24"
@@ -125,21 +125,6 @@ export default {
 		}
 	},
 
-	created() {
-		// Non-reactive instance state. Vue 2 never proxies data() keys that
-		// start with '_', so these are plain properties set here instead.
-		// IntersectionObserver instance for lazy OG meta fetching
-		this._observer = null
-		// ConcurrencyLimiter instance for OG meta requests
-		this._limiter = null
-		// Guard: set to true in beforeDestroy to prevent post-destroy $set calls
-		this._destroyed = false
-		// item.url values whose OG meta fetch is queued or running
-		this._ogMetaPending = new Set()
-		// item.id values whose OG image fetch is running
-		this._ogImagePending = new Set()
-	},
-
 	computed: {
 		listBehaviorOptions() {
 			return {
@@ -171,6 +156,21 @@ export default {
 			// OG images are still eagerly fetched per visible item
 			this.prefetchOgImages(newItems)
 		},
+	},
+
+	created() {
+		// Non-reactive instance state. Vue 2 never proxies data() keys that
+		// start with '_', so these are plain properties set here instead.
+		// IntersectionObserver instance for lazy OG meta fetching
+		this._observer = null
+		// ConcurrencyLimiter instance for OG meta requests
+		this._limiter = null
+		// Guard: set to true in beforeDestroy to prevent post-destroy $set calls
+		this._destroyed = false
+		// item.url values whose OG meta fetch is queued or running
+		this._ogMetaPending = new Set()
+		// item.id values whose OG image fetch is running
+		this._ogImagePending = new Set()
 	},
 
 	mounted() {
@@ -232,7 +232,10 @@ export default {
 			})
 		},
 
-		/** IntersectionObserver callback — enqueue OG meta fetch for visible items. */
+		/**
+		 * IntersectionObserver callback — enqueue OG meta fetch for visible items.
+		 * @param {IntersectionObserverEntry[]} entries - observed link rows
+		 */
 		_onIntersect(entries) {
 			for (const entry of entries) {
 				if (!entry.isIntersecting) continue
@@ -259,6 +262,7 @@ export default {
 		/**
 		 * Fetch OG images via XHR blob for visible items that haven't been
 		 * fetched yet. Deduplicates by item.id, including fetches in flight.
+		 * @param {object[]} items - link items to fetch images for
 		 */
 		prefetchOgImages(items) {
 			for (const item of items) {
@@ -305,6 +309,7 @@ export default {
 
 		/**
 		 * Best available title: OG title > message-text title > bare URL.
+		 * @param {object} item - link item
 		 */
 		resolvedTitle(item) {
 			const og = this.ogMeta[item.url]
@@ -314,6 +319,7 @@ export default {
 
 		/**
 		 * OG description if available (null otherwise — caller must guard).
+		 * @param {object} item - link item
 		 */
 		resolvedDescription(item) {
 			return this.ogMeta[item.url]?.description ?? null

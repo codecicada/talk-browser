@@ -32,7 +32,7 @@ const OCS_HEADERS = {
 
 /**
  * Fetch all conversations the current user is part of.
- * @returns {Promise<Array>} array of conversation objects
+ * @return {Promise<Array>} array of conversation objects
  */
 export async function fetchConversations() {
 	const response = await axios.get(ocsUrl('/v4/room'), { headers: OCS_HEADERS })
@@ -41,7 +41,7 @@ export async function fetchConversations() {
 
 /**
  * Fetch (or create) the Note to Self conversation.
- * @returns {Promise<Object>} conversation object with .token
+ * @return {Promise<object>} conversation object with .token
  */
 export async function fetchNoteToSelf() {
 	const response = await axios.get(ocsUrl('/v4/room/note-to-self'), { headers: OCS_HEADERS })
@@ -57,7 +57,7 @@ export async function fetchNoteToSelf() {
  * @param {string} token  - conversation token
  * @param {number} limit  - max items per type (default 7 for overview)
  * @param {AbortSignal|null} signal - cancels the request when aborted
- * @returns {Promise<Object>} object keyed by objectType
+ * @return {Promise<object>} object keyed by objectType
  */
 export async function fetchShareOverview(token, limit = 7, signal = null) {
 	const response = await axios.get(
@@ -75,7 +75,7 @@ export async function fetchShareOverview(token, limit = 7, signal = null) {
  * @param {number|null} lastKnownMessageId - for pagination (null = start from newest)
  * @param {number} limit           - page size (max 200)
  * @param {AbortSignal|null} signal - cancels the request when aborted
- * @returns {Promise<{items: Array, lastKnownMessageId: number|null}>}
+ * @return {Promise<{items: Array, lastKnownMessageId: number|null}>}
  */
 export async function fetchSharedItems(token, objectType, lastKnownMessageId = null, limit = 50, signal = null) {
 	const params = { limit }
@@ -110,10 +110,11 @@ export async function fetchSharedItems(token, objectType, lastKnownMessageId = n
 /**
  * Fetch a page of chat history. Used for extracting plain-text URLs.
  *
- * @param {string} token
+ * @param {string} token - conversation token
  * @param {number|null} lastKnownMessageId - cursor (null = newest page)
- * @param {number} limit
- * @returns {Promise<{messages: Array, lastKnownMessageId: number|null, done: boolean}>}
+ * @param {number} limit - maximum number of messages to return
+ * @param {AbortSignal|null} signal - cancels the request when aborted
+ * @return {Promise<{messages: Array, lastKnownMessageId: number|null, done: boolean}>}
  */
 export async function fetchMessages(token, lastKnownMessageId = null, limit = 200, signal = null) {
 	const params = {
@@ -163,8 +164,8 @@ const URL_REGEX = /https?:\/\/[^\s<>"{}|\\^`[\]]+/gi
  * Extract all URLs from a plain-text comment message.
  * Returns deduplicated array of URL strings.
  *
- * @param {string} text
- * @returns {string[]}
+ * @param {string} text - message text to scan
+ * @return {string[]}
  */
 export function extractUrls(text) {
 	const matches = text.match(URL_REGEX) ?? []
@@ -182,8 +183,8 @@ export function extractUrls(text) {
  *
  * The proxy handles caching and CSP constraints.
  *
- * @param {string} url
- * @returns {Promise<{title: string|null, description: string|null}>}
+ * @param {string} url - page URL to read OG metadata for
+ * @return {Promise<{title: string|null, description: string|null}>}
  */
 export async function fetchOgMeta(url) {
 	const endpoint = generateUrl('/apps/talk_browser/api/og-meta') + '?url=' + encodeURIComponent(url)
@@ -196,7 +197,7 @@ export async function fetchOgMeta(url) {
  * The caller is responsible for calling URL.revokeObjectURL() when done.
  *
  * @param {string} url - the original page URL whose OG image should be fetched
- * @returns {Promise<string>} blob URL string
+ * @return {Promise<string>} blob URL string
  */
 export async function fetchOgImage(url) {
 	const endpoint = generateUrl('/apps/talk_browser/api/og-image') + '?url=' + encodeURIComponent(url)

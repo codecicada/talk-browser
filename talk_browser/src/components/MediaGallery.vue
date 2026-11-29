@@ -22,7 +22,7 @@
 						aria-hidden="true"
 						class="media-gallery__thumb"
 						loading="lazy"
-						@error="onThumbError" />
+						@error="onThumbError">
 					<span v-if="!isImage(item)" class="media-gallery__play-icon icon-play" aria-hidden="true" />
 				</div>
 
@@ -113,7 +113,7 @@
 					:src="fullUrl(lightboxItem)"
 					:alt="fileName(lightboxItem)"
 					class="media-gallery__lightbox-img"
-					@error="onFullError" />
+					@error="onFullError">
 				<video v-else
 					:key="lightboxItem.id"
 					:src="fullUrl(lightboxItem)"
@@ -181,7 +181,10 @@ export default {
 		t,
 		safeUrl,
 
-		/** Alias for template compatibility */
+		/**
+		 * Alias for template compatibility
+		 * @param {object} item - shared item
+		 */
 		fileName(item) {
 			return this.getItemName(item)
 		},

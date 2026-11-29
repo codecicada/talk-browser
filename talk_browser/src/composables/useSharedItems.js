@@ -24,6 +24,12 @@ function isAbort(err) {
 	return err?.name === 'AbortError' || err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED'
 }
 
+/**
+ * Paginated store of the items of one shared-item type in the selected conversation.
+ *
+ * @param {import('vue').Ref<string|null>} tokenRef - selected conversation token
+ * @param {string} objectType - Talk shared-item type to load, e.g. "media" or "file"
+ */
 export function useSharedItems(tokenRef, objectType) {
 	const items = ref([])
 	const loading = ref(false)
@@ -87,6 +93,9 @@ export function useSharedItems(tokenRef, objectType) {
 		return isLive(req) && tokenRef.value === req.token
 	}
 
+	/**
+	 * Load the first page of items for the current conversation.
+	 */
 	async function load() {
 		const token = tokenRef.value
 		if (!token || !objectType || objectType === 'overview') return
@@ -136,6 +145,9 @@ export function useSharedItems(tokenRef, objectType) {
 		}
 	}
 
+	/**
+	 * Load the next page of items, if there is one and no load is running.
+	 */
 	async function loadMore() {
 		const token = tokenRef.value
 		if (!token || !hasMore.value || loadingMore.value) return

@@ -4,7 +4,7 @@
  * @param {Array}    items  - raw items array
  * @param {string}   sort   - e.g. 'date-desc' | 'name-asc' | 'size-desc' | 'count-desc'
  * @param {Function} getName - (item) => string  used for 'name' sorts
- * @returns {Array} new sorted array (original is not mutated)
+ * @return {Array} new sorted array (original is not mutated)
  */
 export function sortItems(items, sort, getName) {
 	if (!sort || !items.length) return items

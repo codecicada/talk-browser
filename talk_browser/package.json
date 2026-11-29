@@ -7,7 +7,7 @@
     "build": "webpack --node-env production --progress",
     "dev": "webpack --node-env development --progress",
     "watch": "webpack --node-env development --watch --progress",
-    "lint": "eslint --ext .js,.vue src/",
+    "lint": "eslint --ext .js,.vue src/ --max-warnings 0",
     "lint:fix": "eslint --ext .js,.vue src/ --fix",
     "l10n:extract": "make l10n-extract",
     "test": "vitest run",

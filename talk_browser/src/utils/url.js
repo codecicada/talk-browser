@@ -15,8 +15,8 @@ import { getRootUrl } from '@nextcloud/router'
  * Use this for any API-supplied URL that will be placed in an <a href>,
  * a window.open() call, or any other navigation target.
  *
- * @param {string|null|undefined} url
- * @returns {string|null}
+ * @param {string|null|undefined} url - URL supplied by the API
+ * @return {string|null}
  */
 export function safeUrl(url) {
 	if (!url) return null
@@ -43,7 +43,7 @@ export function safeUrl(url) {
  * the result always starts with `${getRootUrl()}/remote.php/webdav/`.
  *
  * @param {string|null|undefined} filePath  - e.g. "admin/files/photo.jpg"
- * @returns {string}  Safe WebDAV URL, or empty string on failure
+ * @return {string}  Safe WebDAV URL, or empty string on failure
  */
 export function safeWebdavUrl(filePath) {
 	if (!filePath) return ''
@@ -62,8 +62,8 @@ export function safeWebdavUrl(filePath) {
  * Return a safe integer string for use in a Nextcloud preview URL query param.
  * Rejects any value that is not a finite non-negative integer.
  *
- * @param {string|number|null|undefined} id
- * @returns {string|null}
+ * @param {string|number|null|undefined} id - file id supplied by the API
+ * @return {string|null}
  */
 export function safeFileId(id) {
 	if (id === null || id === undefined || id === '') return null
