@@ -7,7 +7,7 @@ Defines how an in-flight link scan of a conversation is cancelled when the user 
 ## Requirements
 
 ### Requirement: Link scan cancellation on conversation switch
-The `loadLinks()` loop SHALL be cancelled when `reset()` is called. After cancellation, the loop MUST NOT write any further data to `items`, `linkMap`, `cursor`, or `hasMore`, and MUST NOT mark the tab as loaded.
+The `loadLinks()` loop SHALL be cancelled when `reset()` is called. After cancellation, the loop MUST NOT write any further data to `items`, `linkMap`, `cursor`, or `hasMore`, and MUST NOT mark the tab as loaded. `App.vue` MUST call `reset()` on every tab store whenever the selected conversation changes, including to no conversation.
 
 #### Scenario: User switches conversation while link scan is in progress
 - **WHEN** `loadLinks()` is iterating through chat history for conversation A and `reset()` is called (due to switching to conversation B)
@@ -22,6 +22,11 @@ The `loadLinks()` loop SHALL be cancelled when `reset()` is called. After cancel
 - **WHEN** `reset()` cancels it
 - **THEN** `loading` and `loaded` are both `false`, and the next `load()` for conversation B starts a scan
 
+#### Scenario: Leaving every conversation resets every store
+- **GIVEN** conversation A is selected
+- **WHEN** the selected token becomes empty (Back to the app's base path)
+- **THEN** every tab store's `reset()` runs, the overview data, loading flag and error are cleared, and the highlighted item is cleared
+
 ### Requirement: Single active link scan per composable instance
 The composable MUST ensure that at most one `loadLinks()` scan is running at any time. If `load()` is called while a previous scan is still in progress, the previous scan MUST be cancelled before the new one starts.
 
@@ -34,7 +39,7 @@ The composable MUST ensure that at most one `loadLinks()` scan is running at any
 - **THEN** the new `load()` SHALL start a fresh scan with an empty `linkMap` and the cancelled scan from the previous conversation MUST NOT interfere
 
 ### Requirement: Generation counter mechanism
-The composable SHALL use a monotonically incrementing generation counter to detect cancellation. Each call to `reset()`, and each new `load()`, `loadMore()` or `scanMore()`, MUST increment the counter and abort the previous request's signal. Every load MUST compare its captured generation and conversation token against the current ones after each await and before each state write, and MUST pass its abort signal to the request.
+The composable SHALL use a monotonically incrementing generation counter to detect cancellation. Each call to `reset()`, and each new `load()`, `loadMore()` or `scanMore()`, MUST increment the counter and abort the previous request's signal. Every load MUST compare its captured generation and conversation token against the current ones after each await and before each state write, and MUST pass its abort signal to the request. The `App.vue` overview fetch SHALL do the same.
 
 #### Scenario: Generation mismatch stops the loop
 - **WHEN** the loop's captured generation value differs from the current `scanGeneration` at the start of an iteration
@@ -58,3 +63,8 @@ The composable SHALL use a monotonically incrementing generation counter to dete
 - **GIVEN** a request is pending with an abort signal
 - **WHEN** `reset()` runs
 - **THEN** that signal is aborted
+
+#### Scenario: Overview resolving after a conversation switch is dropped
+- **GIVEN** the overview request for conversation A is pending
+- **WHEN** the user selects B, B's overview resolves, then A's overview resolves
+- **THEN** B's overview stays shown, A's request signal is aborted, and A's `finally` leaves `overviewLoading` as B set it
