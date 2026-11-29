@@ -11,6 +11,6 @@
     "@playwright/test": "1.65.1"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=24.0.0"
   }
 }
