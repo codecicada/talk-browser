@@ -236,11 +236,23 @@ export default {
 		// Base path: e.g. "/apps/talk_browser" (handles subdirectory Nextcloud installs)
 		const BASE = generateUrl('/apps/talk_browser').replace(/\/$/, '')
 
+		/**
+		 * Read the conversation token and tab from the current URL path.
+		 *
+		 * @return {{token: string|null, tab: string|null}} the parsed path state
+		 */
 		function parsePath() {
 			// Accepts both the pretty and the /index.php/ form of the app path
 			return parseAppPath(window.location.pathname, getRootUrl(), VALID_TABS)
 		}
 
+		/**
+		 * Write the token and tab to the URL path and history state, if it changed.
+		 *
+		 * @param {string|null} token - selected conversation token
+		 * @param {string} tab - active tab name
+		 * @param {boolean} push - push a new history entry; false replaces the current one
+		 */
 		function updatePath(token, tab, push = true) {
 			const path = buildAppPath(BASE, token, tab)
 			if (window.location.pathname !== path) {
@@ -270,6 +282,11 @@ export default {
 		// ── Settings: hide group conversations ───────────────────────────────
 		const LS_KEY = 'talk_browser.hideGroupConversations'
 
+		/**
+		 * Read the "hide group conversations" setting from localStorage.
+		 *
+		 * @return {boolean} true when the setting is on; false if unset or storage is unavailable
+		 */
 		function readHideGroupPref() {
 			try {
 				return localStorage.getItem(LS_KEY) === 'true'
@@ -282,6 +299,11 @@ export default {
 
 		const showSettingsModal = ref(false)
 
+		/**
+		 * Apply and persist the "hide group conversations" setting.
+		 *
+		 * @param {boolean} value - new setting value
+		 */
 		function onUpdateHideGroupConversations(value) {
 			hideGroupConversations.value = value
 			try {
@@ -347,14 +369,23 @@ export default {
 			}
 		})
 
+		/**
+		 * Retry the failed load of the active tab.
+		 */
 		function retryItems() {
 			activeStore.value?.retry()
 		}
 
+		/**
+		 * Load the next page of items for the active tab.
+		 */
 		function loadMoreItems() {
 			activeStore.value?.loadMore()
 		}
 
+		/**
+		 * Scan further back in the chat history for the active tab.
+		 */
 		function scanMoreItems() {
 			activeStore.value?.scanMore()
 		}
@@ -443,7 +474,13 @@ export default {
 			}
 		})
 
-		// Navigate from overview to a specific item in its tab
+		/**
+		 * Navigate from the overview to a specific item in its tab.
+		 *
+		 * @param {object} target - the item to show
+		 * @param {string} target.tab - tab that lists the item
+		 * @param {number|string} target.id - item id to highlight
+		 */
 		function goToItem({ tab, id }) {
 			highlightId.value = id
 			activeTab.value = tab
@@ -474,6 +511,11 @@ export default {
 		})
 
 		// ── Handle browser Back/Forward ───────────────────────────────────────
+		/**
+		 * Restore the conversation and tab from a browser Back/Forward navigation.
+		 *
+		 * @param {PopStateEvent} event - the popstate event; its state may be null
+		 */
 		function handlePopstate(event) {
 			const state = event.state ?? parsePath()
 			const token = state.token ?? null

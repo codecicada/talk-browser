@@ -121,6 +121,7 @@ export default {
 		 * Avatar URL for group / public conversations.
 		 * Uses the Talk room avatar endpoint (app route, not OCS).
 		 * Appends avatarVersion as a cache-buster when available.
+		 * @param {object} conv - conversation with token and optional avatarVersion
 		 */
 		roomAvatarUrl(conv) {
 			const base = `${getRootUrl()}/ocs/v2.php/apps/spreed/api/v1/room/${encodeURIComponent(conv.token)}/avatar`

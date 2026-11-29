@@ -123,7 +123,10 @@ export default {
 	methods: {
 		t,
 
-		/** Alias for template compatibility */
+		/**
+		 * Alias for template compatibility
+		 * @param {object} item - shared item
+		 */
 		fileName(item) {
 			return this.getItemName(item)
 		},

@@ -20,8 +20,8 @@ export class ConcurrencyLimiter {
 	 * Enqueue an async function. Returns a Promise that resolves/rejects with
 	 * the result of fn() once a concurrency slot is available.
 	 *
-	 * @param {() => Promise<any>} fn
-	 * @returns {Promise<any>}
+	 * @param {() => Promise<any>} fn - async task to run when a slot is free
+	 * @return {Promise<any>}
 	 */
 	enqueue(fn) {
 		return new Promise((resolve, reject) => {

@@ -50,7 +50,7 @@
 						<img :src="previewUrl(item)"
 							:alt="''"
 							loading="lazy"
-							aria-hidden="true" />
+							aria-hidden="true">
 					</button>
 				</div>
 
@@ -65,7 +65,7 @@
 							<img v-if="section.id === 'file'"
 								:src="mimeIconUrl(item)"
 								class="overview__item-icon"
-								aria-hidden="true" />
+								aria-hidden="true">
 							<span v-else :class="['overview__item-icon', section.icon]" aria-hidden="true" />
 							<span class="overview__item-name">{{ itemName(item) }}</span>
 							<span class="overview__item-date">{{ formatDate(item.timestamp) }}</span>

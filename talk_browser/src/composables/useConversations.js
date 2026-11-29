@@ -6,6 +6,9 @@ import { ref, computed } from 'vue'
 import { fetchConversations, fetchNoteToSelf } from '../api/talk.js'
 import { CONVERSATION_TYPE } from '../constants.js'
 
+/**
+ * Load the user's conversations and track the selected one.
+ */
 export function useConversations() {
 	const conversations = ref([])
 	const loading = ref(false)

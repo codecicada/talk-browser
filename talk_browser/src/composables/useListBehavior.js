@@ -79,6 +79,7 @@ const useListBehavior = {
 		/**
 		 * Returns the display name for an item.
 		 * Overridable via listBehaviorOptions.getItemName.
+		 * @param {object} item - shared item
 		 */
 		getItemName(item) {
 			const options = this.listBehaviorOptions || {}
@@ -92,6 +93,7 @@ const useListBehavior = {
 
 		/**
 		 * Returns locale-formatted date string for a Unix timestamp.
+		 * @param {number} timestamp - Unix timestamp in seconds
 		 */
 		formatDate(timestamp) {
 			return new Date(timestamp * 1000).toLocaleDateString(undefined, {
@@ -102,6 +104,7 @@ const useListBehavior = {
 		/**
 		 * Smoothly scrolls to the item with the given id (data-id attribute),
 		 * then briefly applies the highlight class.
+		 * @param {number|string} id - item id to scroll to
 		 */
 		scrollToItem(id) {
 			const safeId = parseInt(id, 10)
