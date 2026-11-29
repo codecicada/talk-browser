@@ -1,7 +1,6 @@
 services:
   db:
     image: mariadb:10.11
-    container_name: nextcloud_db
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: rootpassword
@@ -14,25 +13,29 @@ services:
   # One-shot init container: copies the app into the shared named volume
   # and sets ownership to www-data (uid 33) so Nextcloud can use it.
   # Runs before nextcloud starts; restart:no means it won't loop.
+  # node_modules/ and tests/ stay out: /apps-dev is served over HTTP, and the
+  # e2e tests keep a signed-in session under tests/e2e/.
   fix-perms:
     image: alpine:3
-    container_name: nextcloud_fix_perms
     restart: "no"
     volumes:
       - ./talk_browser:/src/talk_browser:ro
       - apps_dev:/apps-dev
     command: >
       sh -c "
-        cp -r /src/talk_browser /apps-dev/talk_browser &&
+        mkdir -p /apps-dev/talk_browser &&
+        cd /src/talk_browser &&
+        tar cf - --exclude=./node_modules --exclude=./tests . | tar xf - -C /apps-dev/talk_browser &&
         chown -R 33:33 /apps-dev
       "
 
   nextcloud:
     image: nextcloud:31
-    container_name: nextcloud_app
     restart: unless-stopped
     ports:
-      - "8080:80"
+      # Host port: NC_PORT (default 8080). Set it, plus COMPOSE_PROJECT_NAME,
+      # to run a second stack next to the default one.
+      - "${NC_PORT:-8080}:80"
     environment:
       NEXTCLOUD_ADMIN_USER: admin
       NEXTCLOUD_ADMIN_PASSWORD: admin
@@ -50,8 +53,10 @@ services:
       # App served from named volume (writable by www-data, set by fix-perms)
       - apps_dev:/apps-dev
     depends_on:
-      - db
-      - fix-perms
+      db:
+        condition: service_started
+      fix-perms:
+        condition: service_completed_successfully
 
 volumes:
   nextcloud_data:

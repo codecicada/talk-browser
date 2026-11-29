@@ -1,0 +1,99 @@
+#!/usr/bin/env node
+// Seed the dev Nextcloud with one Talk conversation holding an image, a file
+// and a message with a link, through the WebDAV, sharing and Talk OCS APIs.
+// Re-running replaces the conversation, so the fixture is always fresh.
+//
+// Usage: BASE_URL=http://localhost:8080 node seed.mjs
+// Writes .seed.json: { token, linkMessageId }.
+import { writeFileSync } from 'node:fs'
+import {
+	BASE_URL, CONVERSATION_NAME, FILE_NAME, IMAGE_NAME, LINK_URL,
+	NC_PASSWORD, NC_USER, SEED_FILE,
+} from './helpers.js'
+
+const AUTH = 'Basic ' + Buffer.from(`${NC_USER}:${NC_PASSWORD}`).toString('base64')
+const SPREED = `${BASE_URL}/ocs/v2.php/apps/spreed/api`
+const DAV = `${BASE_URL}/remote.php/dav/files/${encodeURIComponent(NC_USER)}`
+const FOLDER = 'e2e'
+
+// A 1x1 transparent PNG, generated here so no binary fixture is committed.
+const PIXEL_PNG = Buffer.from(
+	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+	'base64',
+)
+
+async function request(method, url, { json, body, headers = {}, ok = [200, 201] } = {}) {
+	const init = {
+		method,
+		headers: { Authorization: AUTH, 'OCS-APIRequest': 'true', Accept: 'application/json', ...headers },
+	}
+	if (json !== undefined) {
+		init.headers['Content-Type'] = 'application/json'
+		init.body = JSON.stringify(json)
+	} else if (body !== undefined) {
+		init.body = body
+	}
+	const res = await fetch(url, init)
+	if (!ok.includes(res.status)) {
+		throw new Error(`${method} ${url} → ${res.status}: ${(await res.text()).slice(0, 300)}`)
+	}
+	const type = res.headers.get('content-type') ?? ''
+	return type.includes('json') ? (await res.json()).ocs?.data : null
+}
+
+async function removeOldConversations() {
+	const rooms = await request('GET', `${SPREED}/v4/room`)
+	for (const room of rooms.filter(r => r.displayName === CONVERSATION_NAME)) {
+		await request('DELETE', `${SPREED}/v4/room/${room.token}`)
+	}
+}
+
+async function uploadFiles() {
+	// 201 created, 405 already exists.
+	await request('MKCOL', `${DAV}/${FOLDER}`, { ok: [201, 405] })
+	await request('PUT', `${DAV}/${FOLDER}/${IMAGE_NAME}`, {
+		body: PIXEL_PNG, headers: { 'Content-Type': 'image/png' }, ok: [201, 204],
+	})
+	await request('PUT', `${DAV}/${FOLDER}/${FILE_NAME}`, {
+		body: 'Talk Browser e2e fixture\n', headers: { 'Content-Type': 'text/plain' }, ok: [201, 204],
+	})
+}
+
+async function shareIntoRoom(token, name) {
+	// shareType 10 = Talk room; posts a file message into the conversation.
+	await request('POST', `${BASE_URL}/ocs/v2.php/apps/files_sharing/api/v1/shares`, {
+		json: { path: `/${FOLDER}/${name}`, shareType: 10, shareWith: token },
+	})
+}
+
+async function disableFirstRunWizard() {
+	// Its welcome dialog covers the page on the first login of a fresh stack.
+	await request('DELETE', `${BASE_URL}/ocs/v2.php/cloud/apps/firstrunwizard`, { ok: [200, 404] })
+}
+
+async function main() {
+	await disableFirstRunWizard()
+	await removeOldConversations()
+	await uploadFiles()
+
+	// roomType 2 = group conversation.
+	const room = await request('POST', `${SPREED}/v4/room`, {
+		json: { roomType: 2, roomName: CONVERSATION_NAME },
+	})
+	const token = room.token
+
+	await shareIntoRoom(token, IMAGE_NAME)
+	await shareIntoRoom(token, FILE_NAME)
+	const message = await request('POST', `${SPREED}/v1/chat/${token}`, {
+		json: { message: `Smoke test link: ${LINK_URL}` },
+	})
+
+	const seed = { token, linkMessageId: message.id }
+	writeFileSync(SEED_FILE, JSON.stringify(seed, null, 2) + '\n')
+	console.log(`Seeded "${CONVERSATION_NAME}": ${JSON.stringify(seed)}`)
+}
+
+main().catch(err => {
+	console.error(err.message)
+	process.exit(1)
+})
