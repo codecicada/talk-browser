@@ -12,12 +12,11 @@ import { SORT_OPTIONS, TABS } from '../../src/constants.js'
 const appRoot = fileURLToPath(new URL('../../', import.meta.url))
 const read = (path) => readFileSync(appRoot + path, 'utf8')
 
-// Lists the .js and .vue files under a directory, relative to the app root.
-const walk = (dir) => readdirSync(appRoot + dir, { withFileTypes: true })
-	.flatMap((entry) => entry.isDirectory()
-		? walk(`${dir}/${entry.name}`)
-		: [`${dir}/${entry.name}`].filter((path) => /\.(js|vue)$/.test(path)))
-const sourceFiles = walk('src').sort()
+// The .js and .vue files under src/, relative to the app root.
+const sourceFiles = readdirSync(appRoot + 'src', { recursive: true })
+	.filter((path) => /\.(js|vue)$/.test(path))
+	.map((path) => `src/${path}`)
+	.sort()
 
 // A quoted JS string literal ('', "" or ``) whose quote is capture group `n`
 // and whose body is group `n + 1`.
