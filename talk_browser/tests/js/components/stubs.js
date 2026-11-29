@@ -117,7 +117,14 @@ export function useTranslations(table = {}) {
 	catalog = table
 }
 
-/** Replace `{key}` placeholders the way @nextcloud/l10n does, after an optional catalog lookup. */
+/**
+ * Replace `{key}` placeholders the way @nextcloud/l10n does, after an optional catalog lookup.
+ *
+ * @param {string} app app id, ignored by the stub
+ * @param {string} text English source string
+ * @param {object} [vars] placeholder values by key
+ * @return {string} the translated text with placeholders filled in
+ */
 function translate(app, text, vars) {
 	const translated = Object.hasOwn(catalog, text) ? catalog[text] : text
 	return translated.replace(/{(\w+)}/g, (match, key) => (vars && key in vars ? String(vars[key]) : match))

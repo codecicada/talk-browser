@@ -23,6 +23,18 @@ const PIXEL_PNG = Buffer.from(
 	'base64',
 )
 
+/**
+ * Call a Nextcloud API as the dev admin and fail on an unexpected status.
+ *
+ * @param {string} method HTTP method
+ * @param {string} url absolute URL
+ * @param {object} [options] request options
+ * @param {*} [options.json] value to send as a JSON body
+ * @param {*} [options.body] raw body, used when `json` is not given
+ * @param {object} [options.headers] extra request headers
+ * @param {number[]} [options.ok] statuses that count as success
+ * @return {Promise<*>} the OCS `data` of a JSON response, otherwise null
+ */
 async function request(method, url, { json, body, headers = {}, ok = [200, 201] } = {}) {
 	const init = {
 		method,
@@ -42,6 +54,9 @@ async function request(method, url, { json, body, headers = {}, ok = [200, 201] 
 	return type.includes('json') ? (await res.json()).ocs?.data : null
 }
 
+/**
+ * Delete the conversations a previous run created, found by name.
+ */
 async function removeOldConversations() {
 	const rooms = await request('GET', `${SPREED}/v4/room`)
 	const names = [CONVERSATION_NAME, CONVERSATION_NAME_B]
@@ -50,6 +65,9 @@ async function removeOldConversations() {
 	}
 }
 
+/**
+ * Upload the image and text fixtures to the `e2e` folder over WebDAV.
+ */
 async function uploadFiles() {
 	// 201 created, 405 already exists.
 	await request('MKCOL', `${DAV}/${FOLDER}`, { ok: [201, 405] })
@@ -61,6 +79,12 @@ async function uploadFiles() {
 	})
 }
 
+/**
+ * Share an uploaded fixture into a conversation, which posts it as a file message.
+ *
+ * @param {string} token conversation token
+ * @param {string} name file name in the `e2e` folder
+ */
 async function shareIntoRoom(token, name) {
 	// shareType 10 = Talk room; posts a file message into the conversation.
 	await request('POST', `${BASE_URL}/ocs/v2.php/apps/files_sharing/api/v1/shares`, {
@@ -68,11 +92,17 @@ async function shareIntoRoom(token, name) {
 	})
 }
 
+/**
+ * Disable the first-run wizard app, so its dialog does not cover the page.
+ */
 async function disableFirstRunWizard() {
 	// Its welcome dialog covers the page on the first login of a fresh stack.
 	await request('DELETE', `${BASE_URL}/ocs/v2.php/cloud/apps/firstrunwizard`, { ok: [200, 404] })
 }
 
+/**
+ * Seed both conversations and write their tokens and the link message id to `SEED_FILE`.
+ */
 async function main() {
 	await disableFirstRunWizard()
 	await removeOldConversations()
