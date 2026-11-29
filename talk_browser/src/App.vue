@@ -3,9 +3,10 @@
 		<!-- Left navigation: conversation picker -->
 		<NcAppNavigation>
 			<template #list>
-				<ConversationPicker v-model="selectedToken"
+				<ConversationPicker :value="selectedToken"
 					:conversations="filteredConversations"
-					:loading="conversationsLoading" />
+					:loading="conversationsLoading"
+					@input="selectConversation" />
 			</template>
 			<template #footer>
 				<div class="app__settings-trigger">
@@ -186,7 +187,7 @@ import {
 	NcLoadingIcon,
 } from '@nextcloud/vue'
 import { translate as t } from '@nextcloud/l10n'
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { generateUrl, getRootUrl } from '@nextcloud/router'
 
 import ConversationPicker from './components/ConversationPicker.vue'
@@ -251,8 +252,9 @@ export default {
 			}
 		}
 
-		// Guard flag: true while the popstate handler is updating reactive state,
-		// so the watcher knows to use replaceState instead of pushState.
+		// Guard flag: true while state restored by the popstate handler reaches the
+		// watchers, so the URL watcher uses replaceState instead of pushState.
+		// Watchers run in a later flush, so the handler clears it in nextTick.
 		let isRestoringFromPopstate = false
 
 		// ── Conversations ────────────────────────────────────────────────────
@@ -373,10 +375,23 @@ export default {
 			}
 		}
 
+		/**
+		 * Open a conversation chosen in the picker, on the overview tab. Only the
+		 * picker resets the tab: Back/Forward (handlePopstate) and the initial
+		 * load (onMounted) also change selectedToken, and they bring their own tab.
+		 * @param {string} token The picked conversation; the open one is a no-op.
+		 */
+		function selectConversation(token) {
+			if (token === selectedToken.value) return
+			activeTab.value = 'overview'
+			highlightId.value = null
+			selectedToken.value = token
+		}
+
 		// When the conversation changes, reset all tab stores and reload overview.
-		// Do NOT force activeTab back to 'overview' here — onMounted handles the
-		// initial tab, and the user's manual tab switches should be respected.
-		watch(selectedToken, async (token, oldToken) => {
+		// Do NOT force activeTab back to 'overview' here — selectConversation does
+		// that for the picker, and a tab restored from the URL or history stays.
+		watch(selectedToken, async (token) => {
 			cancelOverview()
 
 			// Reset every tab store so they re-fetch for the new conversation,
@@ -395,12 +410,6 @@ export default {
 				activeTab.value = 'overview'
 				highlightId.value = null
 				return
-			}
-
-			// Only jump to overview when switching conversations (not on initial load)
-			if (oldToken) {
-				activeTab.value = 'overview'
-				highlightId.value = null
 			}
 
 			const gen = overviewGeneration
@@ -470,11 +479,15 @@ export default {
 			const token = state.token ?? null
 			const tab = VALID_TABS.includes(state.tab) ? state.tab : 'overview'
 
-			// Set flag so the watcher uses replaceState, not pushState
+			// Set flag so the watcher uses replaceState, not pushState. Clear it only
+			// after the watchers triggered here have run: the first ref change queues
+			// their flush before this nextTick callback.
 			isRestoringFromPopstate = true
 			selectedToken.value = token
 			activeTab.value = tab
-			isRestoringFromPopstate = false
+			nextTick(() => {
+				isRestoringFromPopstate = false
+			})
 		}
 
 		onUnmounted(() => {
@@ -489,6 +502,7 @@ export default {
 			conversationsError,
 			selectedToken,
 			selectedConversation,
+			selectConversation,
 			loadConversations,
 			// settings
 			hideGroupConversations,

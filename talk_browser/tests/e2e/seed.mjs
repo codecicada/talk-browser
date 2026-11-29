@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // Seed the dev Nextcloud with one Talk conversation holding an image, a file
-// and a message with a link, through the WebDAV, sharing and Talk OCS APIs.
-// Re-running replaces the conversation, so the fixture is always fresh.
+// and a message with a link, through the WebDAV, sharing and Talk OCS APIs,
+// plus an empty second conversation to switch to.
+// Re-running replaces both conversations, so the fixture is always fresh.
 //
 // Usage: BASE_URL=http://localhost:8080 node seed.mjs
-// Writes .seed.json: { token, linkMessageId }.
+// Writes .seed.json: { token, tokenB, linkMessageId }.
 import { writeFileSync } from 'node:fs'
 import {
-	BASE_URL, CONVERSATION_NAME, FILE_NAME, IMAGE_NAME, LINK_URL,
+	BASE_URL, CONVERSATION_NAME, CONVERSATION_NAME_B, FILE_NAME, IMAGE_NAME, LINK_URL,
 	NC_PASSWORD, NC_USER, SEED_FILE,
 } from './helpers.js'
 
@@ -43,7 +44,8 @@ async function request(method, url, { json, body, headers = {}, ok = [200, 201] 
 
 async function removeOldConversations() {
 	const rooms = await request('GET', `${SPREED}/v4/room`)
-	for (const room of rooms.filter(r => r.displayName === CONVERSATION_NAME)) {
+	const names = [CONVERSATION_NAME, CONVERSATION_NAME_B]
+	for (const room of rooms.filter(r => names.includes(r.displayName))) {
 		await request('DELETE', `${SPREED}/v4/room/${room.token}`)
 	}
 }
@@ -88,9 +90,13 @@ async function main() {
 		json: { message: `Smoke test link: ${LINK_URL}` },
 	})
 
-	const seed = { token, linkMessageId: message.id }
+	const roomB = await request('POST', `${SPREED}/v4/room`, {
+		json: { roomType: 2, roomName: CONVERSATION_NAME_B },
+	})
+
+	const seed = { token, tokenB: roomB.token, linkMessageId: message.id }
 	writeFileSync(SEED_FILE, JSON.stringify(seed, null, 2) + '\n')
-	console.log(`Seeded "${CONVERSATION_NAME}": ${JSON.stringify(seed)}`)
+	console.log(`Seeded "${CONVERSATION_NAME}" and "${CONVERSATION_NAME_B}": ${JSON.stringify(seed)}`)
 }
 
 main().catch(err => {
