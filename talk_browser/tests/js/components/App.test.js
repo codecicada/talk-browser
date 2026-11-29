@@ -1,0 +1,220 @@
+// @vitest-environment happy-dom
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mount } from './mount.js'
+import App from '../../../src/App.vue'
+import {
+	fetchConversations,
+	fetchNoteToSelf,
+	fetchShareOverview,
+	fetchSharedItems,
+} from '../../../src/api/talk.js'
+
+// Every useSharedItems store App.vue creates, with reset() spied on.
+const stores = vi.hoisted(() => [])
+
+vi.mock('@nextcloud/vue', async () => {
+	const { ncVue } = await import('./stubs.js')
+	const passthrough = name => ({
+		name,
+		render(h) {
+			return h('div', { class: `${name}-stub` }, this.$slots.default)
+		},
+	})
+	return {
+		...ncVue,
+		NcContent: passthrough('NcContent'),
+		NcAppContent: passthrough('NcAppContent'),
+		NcAppNavigation: {
+			name: 'NcAppNavigation',
+			render(h) {
+				return h('nav', [this.$slots.list, this.$slots.footer])
+			},
+		},
+		NcDialog: {
+			name: 'NcDialog',
+			props: { open: { type: Boolean, default: false } },
+			render(h) {
+				return this.open ? h('div', this.$slots.default) : h()
+			},
+		},
+	}
+})
+vi.mock('@nextcloud/l10n', () => import('./stubs.js').then(m => m.l10n))
+vi.mock('@nextcloud/router', () => ({
+	generateUrl: path => path,
+	getRootUrl: () => '',
+}))
+vi.mock('../../../src/api/talk.js', async (importOriginal) => {
+	const actual = await importOriginal()
+	return {
+		...actual,
+		fetchConversations: vi.fn(),
+		fetchNoteToSelf: vi.fn(),
+		fetchShareOverview: vi.fn(),
+		fetchSharedItems: vi.fn(),
+		fetchMessages: vi.fn(),
+	}
+})
+vi.mock('../../../src/composables/useSharedItems.js', async (importOriginal) => {
+	const actual = await importOriginal()
+	return {
+		useSharedItems: (...args) => {
+			const store = actual.useSharedItems(...args)
+			store.reset = vi.fn(store.reset)
+			stores.push(store)
+			return store
+		},
+	}
+})
+
+/** A promise whose resolution the test controls. */
+function deferred() {
+	let resolve, reject
+	const promise = new Promise((_resolve, _reject) => {
+		resolve = _resolve
+		reject = _reject
+	})
+	return { promise, resolve, reject }
+}
+
+const flush = () => new Promise(resolve => setTimeout(resolve, 0))
+
+const ContentTabsStub = {
+	name: 'ContentTabs',
+	props: { value: { type: String, default: 'overview' } },
+	render(h) {
+		return h('div', this.$scopedSlots.default({ activeTab: this.value, searchQuery: '', sort: 'newest' }))
+	},
+}
+
+const slotStub = name => ({
+	name,
+	render(h) {
+		return h('div', this.$slots.default)
+	},
+})
+
+const emptyStub = name => ({
+	name,
+	render(h) {
+		return h('div', { class: `${name}-stub` })
+	},
+})
+
+function mountApp() {
+	return mount(App, {
+		stubs: {
+			ContentTabs: ContentTabsStub,
+			ErrorBoundary: slotStub('ErrorBoundary'),
+			ConversationPicker: emptyStub('ConversationPicker'),
+			SettingsPanel: emptyStub('SettingsPanel'),
+			OverviewPanel: emptyStub('OverviewPanel'),
+			MediaGallery: emptyStub('MediaGallery'),
+			FileList: emptyStub('FileList'),
+			AudioList: emptyStub('AudioList'),
+			LinkList: emptyStub('LinkList'),
+			GenericList: emptyStub('GenericList'),
+		},
+	})
+}
+
+describe('App', () => {
+	let overviews
+
+	beforeEach(() => {
+		stores.splice(0)
+		window.history.replaceState(null, '', '/apps/talk_browser/')
+		vi.mocked(fetchNoteToSelf).mockReset().mockResolvedValue({ token: 'A', type: 6, displayName: 'Note to self' })
+		vi.mocked(fetchConversations).mockReset().mockResolvedValue([{ token: 'B', type: 1, displayName: 'Bob' }])
+		vi.mocked(fetchSharedItems).mockReset()
+		// One controllable overview request per token
+		overviews = {}
+		vi.mocked(fetchShareOverview).mockReset().mockImplementation((token) => {
+			overviews[token] = deferred()
+			return overviews[token].promise
+		})
+	})
+
+	describe('overview', () => {
+		it('keeps B\'s overview when A\'s resolves after it', async () => {
+			const wrapper = mountApp()
+			await flush()
+			expect(wrapper.vm.selectedToken).toBe('A')
+			const signalA = vi.mocked(fetchShareOverview).mock.calls[0][2]
+
+			wrapper.vm.selectedToken = 'B'
+			await flush()
+			overviews.B.resolve({ file: ['B'] })
+			await flush()
+			overviews.A.resolve({ file: ['A'] })
+			await flush()
+
+			expect(wrapper.vm.overviewData).toEqual({ file: ['B'] })
+			expect(wrapper.vm.overviewLoading).toBe(false)
+			expect(signalA).toBeInstanceOf(AbortSignal)
+			expect(signalA.aborted).toBe(true)
+		})
+
+		it('ignores A\'s result and finally while B\'s overview is loading', async () => {
+			const wrapper = mountApp()
+			await flush()
+
+			wrapper.vm.selectedToken = 'B'
+			await flush()
+			overviews.A.resolve({ file: ['A'] })
+			await flush()
+
+			expect(wrapper.vm.overviewData).toEqual({})
+			expect(wrapper.vm.overviewLoading).toBe(true)
+		})
+	})
+
+	describe('empty token', () => {
+		it('resets every tab store and clears the overview', async () => {
+			const wrapper = mountApp()
+			await flush()
+			expect(stores.length).toBeGreaterThan(0)
+			expect(wrapper.vm.overviewLoading).toBe(true)
+			for (const store of stores) store.reset.mockClear()
+			wrapper.vm.highlightId = 7
+
+			wrapper.vm.selectedToken = null
+			await flush()
+
+			for (const store of stores) {
+				expect(store.reset).toHaveBeenCalledTimes(1)
+			}
+			expect(wrapper.vm.overviewData).toEqual({})
+			expect(wrapper.vm.overviewLoading).toBe(false)
+			expect(wrapper.vm.overviewError).toBe(null)
+			expect(wrapper.vm.highlightId).toBe(null)
+		})
+	})
+
+	describe('Retry', () => {
+		it('calls the API again after a load error', async () => {
+			vi.spyOn(console, 'warn').mockImplementation(() => {})
+			vi.mocked(fetchSharedItems)
+				.mockRejectedValueOnce(new Error('Network Error'))
+				.mockResolvedValueOnce({ items: [{ id: 1 }], lastKnownMessageId: null })
+			const wrapper = mountApp()
+			await flush()
+			overviews.A.resolve({})
+			await flush()
+
+			wrapper.vm.activeTab = 'file'
+			await flush()
+			expect(fetchSharedItems).toHaveBeenCalledTimes(1)
+			const retry = wrapper.findAll('.nc-empty-content-stub button').wrappers
+				.find(b => b.text() === 'Retry')
+			expect(retry).toBeDefined()
+
+			await retry.trigger('click')
+			await flush()
+
+			expect(fetchSharedItems).toHaveBeenCalledTimes(2)
+			expect(wrapper.vm.itemsError).toBe(null)
+			expect(wrapper.vm.items).toEqual([{ id: 1 }])
+		})
+	})
+})
