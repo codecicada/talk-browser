@@ -110,7 +110,9 @@ export default {
 					const name = item.messageParameters?.file?.name ?? 'Audio'
 					return [name, item.actorDisplayName ?? '']
 				},
-				emptyNoun: isVoice ? 'voice notes' : 'audio files',
+				emptyTitle: isVoice
+					? t('talk_browser', 'No voice notes yet')
+					: t('talk_browser', 'No audio files yet'),
 				emptyAction: isVoice
 					? t('talk_browser', 'Record a voice note in Talk to see it here')
 					: t('talk_browser', 'Share an audio file in this conversation to see it here'),

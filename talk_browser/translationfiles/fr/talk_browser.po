@@ -105,7 +105,7 @@ msgstr "Un problème est survenu lors du chargement des éléments partagés. Ve
 msgid "No results for \"{search}\""
 msgstr "Aucun résultat pour « {search} »"
 
-msgid "No {noun} yet"
+msgid "No items yet"
 msgstr "Aucun élément pour l'instant"
 
 #: /apps-dev/talk_browser/specialVueFakeDummyForL10nScript.js:279

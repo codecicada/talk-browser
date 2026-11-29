@@ -161,7 +161,7 @@ export default {
 						?? item.messageParameters?.object?.name
 						?? 'Unknown'
 				},
-				emptyNoun: 'images or videos',
+				emptyTitle: t('talk_browser', 'No images or videos yet'),
 				emptyAction: t('talk_browser', 'Share an image or video in this conversation to see it here'),
 			},
 		}
