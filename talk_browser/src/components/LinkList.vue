@@ -134,6 +134,10 @@ export default {
 		this._limiter = null
 		// Guard: set to true in beforeDestroy to prevent post-destroy $set calls
 		this._destroyed = false
+		// item.url values whose OG meta fetch is queued or running
+		this._ogMetaPending = new Set()
+		// item.id values whose OG image fetch is running
+		this._ogImagePending = new Set()
 	},
 
 	computed: {
@@ -202,12 +206,30 @@ export default {
 		safeUrl,
 		generateUrl,
 
-		/** Disconnect and re-observe all current <li> elements. */
+		/**
+		 * True when a URL's OG meta is stored or its fetch is in flight.
+		 *
+		 * @param {string} url Link URL
+		 * @return {boolean}
+		 */
+		_hasOgMeta(url) {
+			return this.ogMeta[url] !== undefined || this._ogMetaPending.has(url)
+		},
+
+		/**
+		 * Disconnect, then observe the current <li> elements whose OG meta is
+		 * neither stored nor in flight.
+		 */
 		_reobserve() {
 			if (!this._observer) return
 			this._observer.disconnect()
+			const urls = new Map(this.filtered.map(i => [String(i.id), i.url]))
 			const items = this.$el.querySelectorAll('.link-list__item')
-			items.forEach(el => this._observer.observe(el))
+			items.forEach(el => {
+				const url = urls.get(el.dataset.id)
+				if (url !== undefined && this._hasOgMeta(url)) return
+				this._observer.observe(el)
+			})
 		},
 
 		/** IntersectionObserver callback — enqueue OG meta fetch for visible items. */
@@ -218,36 +240,66 @@ export default {
 				const id = entry.target.dataset.id
 				const item = this.filtered.find(i => String(i.id) === String(id))
 				if (!item) continue
-				if (this.ogMeta[item.url] !== undefined) continue
-				this._limiter.enqueue(() => fetchOgMeta(item.url))
+				if (this._hasOgMeta(item.url)) continue
+				const url = item.url
+				this._ogMetaPending.add(url)
+				this._limiter.enqueue(() => fetchOgMeta(url))
 					.then(meta => {
 						if (this._destroyed) return
-						this.$set(this.ogMeta, item.url, meta)
+						this.$set(this.ogMeta, url, meta)
 					})
 					.catch(() => {
 						if (this._destroyed) return
-						this.$set(this.ogMeta, item.url, { title: null, description: null })
+						this.$set(this.ogMeta, url, { title: null, description: null })
 					})
+					.finally(() => this._ogMetaPending.delete(url))
 			}
 		},
 
 		/**
 		 * Fetch OG images via XHR blob for visible items that haven't been
-		 * fetched yet. Deduplicates by item.id.
+		 * fetched yet. Deduplicates by item.id, including fetches in flight.
 		 */
 		prefetchOgImages(items) {
 			for (const item of items) {
-				if (this.ogBlobUrls[item.id] !== undefined) continue
-				if (this.ogFailed[item.id]) continue
+				const id = item.id
+				if (this.ogBlobUrls[id] !== undefined) continue
+				if (this.ogFailed[id]) continue
+				if (this._ogImagePending.has(id)) continue
+				this._ogImagePending.add(id)
 				fetchOgImage(item.url)
-					.then(blobUrl => {
-						if (this._destroyed) return
-						this.$set(this.ogBlobUrls, item.id, blobUrl)
-					})
+					.then(blobUrl => this._storeOgBlob(id, blobUrl))
 					.catch(() => {
-						if (this._destroyed) return
-						this.$set(this.ogFailed, item.id, true)
+						// A row that left the list is retried when it returns.
+						if (!this._isShown(id)) return
+						this.$set(this.ogFailed, id, true)
 					})
+					.finally(() => this._ogImagePending.delete(id))
+			}
+		},
+
+		/**
+		 * True while the component is alive and the row is in `filtered`.
+		 *
+		 * @param {number|string} id Row id
+		 * @return {boolean}
+		 */
+		_isShown(id) {
+			return !this._destroyed && this.filtered.some(i => i.id === id)
+		},
+
+		/**
+		 * Keep a resolved blob URL only while its row is shown and has none
+		 * yet; revoke it otherwise so it never leaks.
+		 *
+		 * @param {number|string} id Row id
+		 * @param {string} blobUrl Blob URL from fetchOgImage
+		 */
+		_storeOgBlob(id, blobUrl) {
+			if (this._isShown(id) && this.ogBlobUrls[id] === undefined) {
+				this.$set(this.ogBlobUrls, id, blobUrl)
+			} else {
+				URL.revokeObjectURL(blobUrl)
 			}
 		},
 

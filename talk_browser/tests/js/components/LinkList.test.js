@@ -57,6 +57,16 @@ function link(id, overrides = {}) {
 	}
 }
 
+/** A promise plus the functions that settle it, so tests choose when. */
+function deferred() {
+	const settle = {}
+	const promise = new Promise((resolve, reject) => {
+		settle.resolve = resolve
+		settle.reject = reject
+	})
+	return { promise, ...settle }
+}
+
 /** Let pending promise callbacks and Vue updates run. */
 const flush = () => new Promise(resolve => setTimeout(resolve, 0))
 
@@ -119,10 +129,40 @@ describe('LinkList', () => {
 			expect(fetchOgMeta).toHaveBeenCalledTimes(1)
 		})
 
-		// Known bug, out of scope for add-component-tests: a URL counts as
-		// fetched only once its fetch resolves, and a `filtered` change
-		// re-observes every row, so a row still in flight is queued again.
-		it.todo('does not fetch a row twice while its first fetch is pending')
+		it('does not fetch a row twice while its first fetch is pending', async () => {
+			const pending = deferred()
+			fetchOgMeta.mockImplementation(() => pending.promise)
+			const wrapper = mount(LinkList, { propsData: { items: [link(1)] } })
+			await flush()
+			const observer = FakeIntersectionObserver.instances[0]
+
+			observer.intersect([row(wrapper, 1).element])
+			await flush()
+			// A link-scan page arrives while the first fetch is in flight.
+			await wrapper.setProps({ items: [link(1), link(2)] })
+			await flush()
+			observer.intersect([row(wrapper, 1).element])
+			await flush()
+
+			expect(fetchOgMeta).toHaveBeenCalledTimes(1)
+		})
+
+		it('re-observes only rows with no OG metadata stored or pending', async () => {
+			const pending = deferred()
+			fetchOgMeta.mockImplementation(url => url.endsWith('-2')
+				? pending.promise
+				: Promise.resolve({ title: 'Fetched', description: null }))
+			const wrapper = mount(LinkList, { propsData: { items: [link(1), link(2), link(3)] } })
+			await flush()
+			const observer = FakeIntersectionObserver.instances[0]
+
+			observer.intersect([row(wrapper, 1).element, row(wrapper, 2).element])
+			await flush()
+			await wrapper.setProps({ items: [link(1), link(2), link(3), link(4)] })
+			await flush()
+
+			expect([...observer.observed].map(el => el.dataset.id).sort()).toEqual(['3', '4'])
+		})
 	})
 
 	describe('OG image blob URLs', () => {
@@ -162,12 +202,68 @@ describe('LinkList', () => {
 			])
 		})
 
-		// Known bugs, out of scope for add-component-tests: prefetchOgImages
-		// does not track in-flight fetches. A `filtered` change during a fetch
-		// starts a second one whose blob URL replaces the first unrevoked, and a
-		// fetch that resolves after its row left the list is stored until destroy.
-		it.todo('does not start a second image fetch for a row whose first fetch is pending')
-		it.todo('revokes a blob URL that resolves after its row left the list')
+		describe('while an image fetch is pending', () => {
+			let images
+
+			beforeEach(() => {
+				images = {}
+				fetchOgImage.mockImplementation(url => {
+					images[url] = deferred()
+					return images[url].promise
+				})
+			})
+
+			it('does not start a second image fetch for a row whose first fetch is pending', async () => {
+				const wrapper = mount(LinkList, { propsData: { items: [link(1)] } })
+				await flush()
+
+				await wrapper.setProps({ items: [link(1), link(2)] })
+				await flush()
+
+				expect(fetchOgImage.mock.calls.map(args => args[0])).toEqual([
+					'https://example.com/page-1',
+					'https://example.com/page-2',
+				])
+			})
+
+			it('revokes a blob URL that resolves after its row left the list', async () => {
+				const wrapper = mount(LinkList, { propsData: { items: [link(1), link(2)] } })
+				await flush()
+
+				await wrapper.setProps({ items: [link(2)] })
+				await flush()
+				images['https://example.com/page-1'].resolve('blob:late-1')
+				await flush()
+
+				expect(revokeObjectURL).toHaveBeenCalledWith('blob:late-1')
+				expect(wrapper.vm.ogBlobUrls[1]).toBeUndefined()
+			})
+
+			it('retries an image whose fetch failed after its row left the list', async () => {
+				const wrapper = mount(LinkList, { propsData: { items: [link(1), link(2)] } })
+				await flush()
+
+				await wrapper.setProps({ items: [link(2)] })
+				await flush()
+				images['https://example.com/page-1'].reject(new Error('network'))
+				await flush()
+				await wrapper.setProps({ items: [link(1), link(2)] })
+				await flush()
+
+				expect(fetchOgImage.mock.calls.filter(args => args[0] === 'https://example.com/page-1')).toHaveLength(2)
+			})
+
+			it('revokes a blob URL that resolves after the list is destroyed', async () => {
+				const wrapper = mount(LinkList, { propsData: { items: [link(1)] } })
+				await flush()
+
+				wrapper.destroy()
+				images['https://example.com/page-1'].resolve('blob:late-1')
+				await flush()
+
+				expect(revokeObjectURL).toHaveBeenCalledWith('blob:late-1')
+			})
+		})
 	})
 
 	describe('Go to message', () => {
