@@ -60,6 +60,6 @@ Each file starts with `// @vitest-environment happy-dom`.
 - [x] 3.1 Run `npm ci && npm test && npm run lint && npm run build`. Verify: all pass.
   - tdd: no — verification only
   - Acceptance: the existing 22 tests still pass in `node`; `js/` build output is produced as before
-- [ ] 3.2 Open the PR. Verify: `lint`, `build`, `test-js`, `test-php (8.1)` and `test-php (8.4)` pass on the head SHA.
+- [x] 3.2 Open the PR. Verify: `lint`, `build`, `test-js`, `test-php (8.1)` and `test-php (8.4)` pass on the head SHA.
   - tdd: no — CI verification
   - Acceptance: all five checks are green by name on the current head SHA
