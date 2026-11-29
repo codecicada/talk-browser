@@ -5,6 +5,20 @@ export default defineConfig({
 		include: ['tests/js/**/*.test.js'],
 		environment: 'node',
 		globals: true,
+		coverage: {
+			provider: 'v8',
+			// Gate only the pure helpers; src/api/talk.js also holds network code.
+			include: ['src/utils/**'],
+			reporter: ['text'],
+			// Branches are the target; the other metrics also catch an
+			// untested helper that has no branches at all.
+			thresholds: {
+				branches: 100,
+				functions: 100,
+				lines: 100,
+				statements: 100,
+			},
+		},
 	},
 	resolve: {
 		alias: {

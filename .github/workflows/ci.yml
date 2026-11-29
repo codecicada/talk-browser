@@ -53,7 +53,7 @@ jobs:
           cache: npm
           cache-dependency-path: talk_browser/package-lock.json
       - run: npm ci
-      - run: npm test
+      - run: npm run test:coverage
 
   test-php:
     name: test-php (${{ matrix.php }})
