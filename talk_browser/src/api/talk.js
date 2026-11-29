@@ -73,9 +73,10 @@ export async function fetchShareOverview(token, limit = 7) {
  * @param {string} objectType      - media | file | audio | voice | recording | location | deckcard | other
  * @param {number|null} lastKnownMessageId - for pagination (null = start from newest)
  * @param {number} limit           - page size (max 200)
+ * @param {AbortSignal|null} signal - cancels the request when aborted
  * @returns {Promise<{items: Array, lastKnownMessageId: number|null}>}
  */
-export async function fetchSharedItems(token, objectType, lastKnownMessageId = null, limit = 50) {
+export async function fetchSharedItems(token, objectType, lastKnownMessageId = null, limit = 50, signal = null) {
 	const params = { limit }
 	if (lastKnownMessageId !== null) {
 		params.lastKnownMessageId = lastKnownMessageId
@@ -83,7 +84,7 @@ export async function fetchSharedItems(token, objectType, lastKnownMessageId = n
 
 	const response = await axios.get(
 		ocsUrl(`/v1/chat/${token}/share`),
-		{ headers: OCS_HEADERS, params: { objectType, ...params } },
+		{ headers: OCS_HEADERS, params: { objectType, ...params }, signal },
 	)
 
 	// The Talk share API returns an object keyed by message ID (ascending).

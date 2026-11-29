@@ -15,6 +15,15 @@ import { fetchSharedItems, fetchMessages, extractUrls } from '../api/talk.js'
 // Each page is 200 messages, so 3 pages covers ~600 messages.
 const MAX_LINK_SCAN_PAGES = 3
 
+/**
+ * True if the error comes from an aborted request.
+ * @param {*} err - the caught error
+ * @return {boolean}
+ */
+function isAbort(err) {
+	return err?.name === 'AbortError' || err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED'
+}
+
 export function useSharedItems(tokenRef, objectType) {
 	const items = ref([])
 	const loading = ref(false)
@@ -29,8 +38,50 @@ export function useSharedItems(tokenRef, objectType) {
 	// For link extraction
 	const linkMap = ref(new Map())
 
-	// AbortController for cancelling in-flight fetchMessages requests.
+	// Every load(), loadMore(), scanMore() and reset() bumps the generation and
+	// aborts the previous request. A request writes state only while its
+	// generation and token are still current, so a response that resolves after
+	// a conversation switch is dropped even if it ignored the abort.
+	let scanGeneration = 0
 	let abortController = null
+
+	/** Cancel whatever is in flight and start a new generation. */
+	function cancelInFlight() {
+		scanGeneration++
+		if (abortController) {
+			abortController.abort()
+			abortController = null
+		}
+	}
+
+	/**
+	 * Begin a request: cancel the previous one and stamp this one.
+	 * @param {string} token - conversation the request belongs to
+	 * @return {{ gen: number, token: string, signal: AbortSignal }}
+	 */
+	function beginRequest(token) {
+		cancelInFlight()
+		abortController = new AbortController()
+		return { gen: scanGeneration, token, signal: abortController.signal }
+	}
+
+	/**
+	 * True while no reset or newer request has superseded this request.
+	 * @param {{ gen: number }} req - from beginRequest()
+	 * @return {boolean}
+	 */
+	function isLive(req) {
+		return req.gen === scanGeneration
+	}
+
+	/**
+	 * True while the request may still write data to state.
+	 * @param {{ gen: number, token: string }} req - from beginRequest()
+	 * @return {boolean}
+	 */
+	function isCurrent(req) {
+		return isLive(req) && tokenRef.value === req.token
+	}
 
 	async function load() {
 		const token = tokenRef.value
@@ -39,11 +90,7 @@ export function useSharedItems(tokenRef, objectType) {
 		// Already loaded or currently loading — don't reload
 		if (loading.value || loaded.value) return
 
-		// Abort any previous in-flight scan
-		if (abortController) {
-			abortController.abort()
-			abortController = null
-		}
+		const req = beginRequest(token)
 
 		loading.value = true
 		error.value = null
@@ -52,17 +99,22 @@ export function useSharedItems(tokenRef, objectType) {
 		hasMore.value = false
 		linkMap.value = new Map()
 
+		// Set only when this load reached an end (data, empty or error) for the
+		// current conversation — never on abort or for a stale request.
+		let completed = false
 		try {
 			if (objectType === 'links') {
-				await loadLinks(token)
+				completed = await loadLinks(req)
 			} else {
-				const result = await fetchSharedItems(token, objectType, null)
+				const result = await fetchSharedItems(token, objectType, null, undefined, req.signal)
+				if (!isCurrent(req)) return
 				items.value = result.items
 				cursor.value = result.lastKnownMessageId
 				hasMore.value = cursor.value !== null
+				completed = true
 			}
 		} catch (err) {
-			if (err?.name === 'AbortError' || err?.code === 'ERR_CANCELED') return
+			if (isAbort(err) || !isCurrent(req)) return
 			if (process.env.NODE_ENV !== 'production') {
 				// eslint-disable-next-line no-console
 				console.warn('[talk_browser] loadItems error:', err)
@@ -70,9 +122,12 @@ export function useSharedItems(tokenRef, objectType) {
 			error.value = err?.response?.data?.ocs?.meta?.message
 				?? err?.message
 				?? 'Failed to load items'
+			completed = true
 		} finally {
-			loading.value = false
-			loaded.value = true
+			if (isLive(req)) {
+				loading.value = false
+				if (completed) loaded.value = true
+			}
 		}
 	}
 
@@ -80,16 +135,20 @@ export function useSharedItems(tokenRef, objectType) {
 		const token = tokenRef.value
 		if (!token || !hasMore.value || loadingMore.value) return
 
+		const req = beginRequest(token)
+
 		loadingMore.value = true
 		try {
-			const result = await fetchSharedItems(token, objectType, cursor.value)
+			const result = await fetchSharedItems(token, objectType, cursor.value, undefined, req.signal)
+			if (!isCurrent(req)) return
 			items.value = [...items.value, ...result.items]
 			cursor.value = result.lastKnownMessageId
 			hasMore.value = cursor.value !== null
 		} catch (err) {
+			if (isAbort(err) || !isCurrent(req)) return
 			error.value = err?.message ?? 'Failed to load more items'
 		} finally {
-			loadingMore.value = false
+			if (isLive(req)) loadingMore.value = false
 		}
 	}
 
@@ -98,30 +157,23 @@ export function useSharedItems(tokenRef, objectType) {
 		const token = tokenRef.value
 		if (!token || !hasMore.value || loadingMore.value) return
 
-		// Abort any previous in-flight scan
-		if (abortController) {
-			abortController.abort()
-			abortController = null
-		}
+		const req = beginRequest(token)
 
 		loadingMore.value = true
 		hasMore.value = false
 		try {
-			await loadLinks(token, /* isMore= */ true)
+			await loadLinks(req, /* isMore= */ true)
 		} catch (err) {
-			if (err?.name === 'AbortError' || err?.code === 'ERR_CANCELED') return
+			if (isAbort(err) || !isCurrent(req)) return
 			error.value = err?.message ?? 'Failed to scan more links'
 		} finally {
-			loadingMore.value = false
+			if (isLive(req)) loadingMore.value = false
 		}
 	}
 
 	/** Reset so the next load() call re-fetches from scratch. */
 	function reset() {
-		if (abortController) {
-			abortController.abort()
-			abortController = null
-		}
+		cancelInFlight()
 		items.value = []
 		cursor.value = null
 		hasMore.value = false
@@ -136,12 +188,12 @@ export function useSharedItems(tokenRef, objectType) {
 
 	/**
 	 * Scan up to MAX_LINK_SCAN_PAGES pages of message history for URLs.
-	 * @param {string} token
+	 * @param {{ gen: number, token: string, signal: AbortSignal }} req - from beginRequest()
 	 * @param {boolean} isMore - if true, resumes from cursor without resetting the link map
+	 * @return {Promise<boolean>} true if the scan ended while still current
 	 */
-	async function loadLinks(token, isMore = false) {
-		abortController = new AbortController()
-		const signal = abortController.signal
+	async function loadLinks(req, isMore = false) {
+		const { token, signal } = req
 
 		if (!isMore) {
 			linkMap.value = new Map()
@@ -151,7 +203,10 @@ export function useSharedItems(tokenRef, objectType) {
 		let pagesScanned = 0
 
 		while (pagesScanned < MAX_LINK_SCAN_PAGES) {
+			if (!isCurrent(req)) return false
 			const result = await fetchMessages(token, cursor.value, 200, signal)
+			// A reset or a newer request ran during the await: drop this page.
+			if (!isCurrent(req)) return false
 
 			for (const m of result.messages) {
 				if (m.messageType !== 'comment' || m.systemMessage) continue
@@ -185,12 +240,13 @@ export function useSharedItems(tokenRef, objectType) {
 			if (result.done) {
 				// Reached beginning of history — no more pages available
 				hasMore.value = false
-				return
+				return true
 			}
 		}
 
 		// Stopped due to page limit, not end of history — more pages available
 		hasMore.value = cursor.value !== null
+		return true
 	}
 
 	return {
@@ -199,6 +255,7 @@ export function useSharedItems(tokenRef, objectType) {
 		loadingMore,
 		error,
 		hasMore,
+		loaded,
 		load,
 		loadMore,
 		scanMore,
