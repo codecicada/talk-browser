@@ -34,11 +34,11 @@ export function safeUrl(url) {
  * Guards against:
  * - Missing or empty path
  * - Path traversal (any ".." or "." segment)
- * - The resulting URL drifting off the expected origin
  *
  * Each path segment is individually encodeURIComponent-encoded so that
  * "/" separators are preserved while special characters within segment
- * names are escaped.
+ * names are escaped. No segment can therefore leave the WebDAV root, so
+ * the result always starts with `${getRootUrl()}/remote.php/webdav/`.
  *
  * @param {string|null|undefined} filePath  - e.g. "admin/files/photo.jpg"
  * @returns {string}  Safe WebDAV URL, or empty string on failure
@@ -49,11 +49,7 @@ export function safeWebdavUrl(filePath) {
 	// Reject any traversal attempts
 	if (segments.some(seg => seg === '..' || seg === '.')) return ''
 	const encoded = segments.map(encodeURIComponent).join('/')
-	const root = getRootUrl()
-	const url = `${root}/remote.php/webdav/${encoded}`
-	// Ensure the result stays on the expected origin
-	if (!url.startsWith(root + '/remote.php/webdav/')) return ''
-	return url
+	return `${getRootUrl()}/remote.php/webdav/${encoded}`
 }
 
 /**
