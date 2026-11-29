@@ -12,6 +12,7 @@
     "Could not load content" : "Impossible de charger le contenu",
     "There was a problem loading shared items. Please try again." : "Un problème est survenu lors du chargement des éléments partagés. Veuillez réessayer.",
     "No results for \"{search}\"" : "Aucun résultat pour « {search} »",
+    "No {noun} yet" : "Aucun élément pour l'instant",
     "No voice notes yet" : "Aucune note vocale pour l'instant",
     "No audio files yet" : "Aucun fichier audio pour l'instant",
     "Try a different search term" : "Essayez un autre terme de recherche",
