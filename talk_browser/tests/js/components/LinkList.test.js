@@ -17,6 +17,7 @@ vi.mock('../../../src/api/talk.js', () => ({
 
 /** Controllable IntersectionObserver: tests decide which rows are visible. */
 class FakeIntersectionObserver {
+
 	static instances = []
 
 	constructor(callback) {
@@ -37,10 +38,16 @@ class FakeIntersectionObserver {
 		this.observed.clear()
 	}
 
-	/** Report the given elements as visible (or not) to the component. */
+	/**
+	 * Report the given elements as visible (or not) to the component.
+	 *
+	 * @param {Element[]} elements rows to report on
+	 * @param {boolean} [isIntersecting] whether they are visible
+	 */
 	intersect(elements, isIntersecting = true) {
 		this.callback(elements.map(target => ({ target, isIntersecting })))
 	}
+
 }
 
 function link(id, overrides = {}) {

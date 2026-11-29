@@ -4,6 +4,11 @@ import { dirname } from 'node:path'
 import { chromium } from '@playwright/test'
 import { AUTH_FILE, NC_PASSWORD, NC_USER } from './helpers.js'
 
+/**
+ * Log in through the Nextcloud login form and save the session to `AUTH_FILE`.
+ *
+ * @param {import('@playwright/test').FullConfig} config Playwright config; the first project gives the base URL
+ */
 export default async function globalSetup(config) {
 	const { baseURL } = config.projects[0].use
 	mkdirSync(dirname(AUTH_FILE), { recursive: true })

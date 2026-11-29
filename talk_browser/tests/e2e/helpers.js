@@ -32,15 +32,23 @@ export function readSeed() {
 /**
  * The app URL for a conversation and tab. The dev stack serves pretty URLs;
  * the app reads this form and the /index.php/ form, and writes this one.
- * @param {string} [token]
- * @param {string} [tab]
+ *
+ * @param {string} [token] conversation token; none gives the app root
+ * @param {string} [tab] tab id, `overview` when omitted
+ * @return {string} the path, relative to the base URL
  */
 export function appPath(token, tab) {
 	if (!token) return '/apps/talk_browser/'
 	return `/apps/talk_browser/${encodeURIComponent(token)}/${tab ?? 'overview'}`
 }
 
-/** A URL matcher for `/apps/talk_browser/{token}/{tab}`. */
+/**
+ * A URL matcher for `/apps/talk_browser/{token}/{tab}`.
+ *
+ * @param {string} token conversation token
+ * @param {string} tab tab id
+ * @return {RegExp} matches a URL that ends with that path
+ */
 export function appUrlPattern(token, tab) {
 	const escaped = encodeURIComponent(token).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 	return new RegExp(`/apps/talk_browser/${escaped}/${tab}$`)
@@ -48,8 +56,10 @@ export function appUrlPattern(token, tab) {
 
 /**
  * The tab button for an id.
- * @param {import('@playwright/test').Page} page
- * @param {string} id
+ *
+ * @param {import('@playwright/test').Page} page page showing the app
+ * @param {string} id tab id, one of `TAB_IDS`
+ * @return {import('@playwright/test').Locator} the tab button
  */
 export function tab(page, id) {
 	return page.locator(`#tb-tab-${id}`)
