@@ -72,6 +72,19 @@ describe('safeWebdavUrl', () => {
 	it.each([null, undefined, ''])('returns an empty string for %j', (path) => {
 		expect(safeWebdavUrl(path)).toBe('')
 	})
+
+	it.each(['/a', 'a/'])('trims the slash around %s', (path) => {
+		expect(safeWebdavUrl(path)).toBe('/remote.php/webdav/a')
+	})
+
+	it.each(['a//b', '/', '//'])('rejects the empty segment in %s', (path) => {
+		expect(safeWebdavUrl(path)).toBe('')
+	})
+
+	it('keeps the separators of a nested relative path under a sub-path root', () => {
+		getRootUrl.mockReturnValue('/nextcloud')
+		expect(safeWebdavUrl('Talk/sub/photo.jpg')).toBe('/nextcloud/remote.php/webdav/Talk/sub/photo.jpg')
+	})
 })
 
 describe('safeFileId', () => {

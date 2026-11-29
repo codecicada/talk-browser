@@ -34,6 +34,8 @@ export function safeUrl(url) {
  * Guards against:
  * - Missing or empty path
  * - Path traversal (any ".." or "." segment)
+ * - Double slashes: leading and trailing "/" are trimmed, and a path with
+ *   an inner empty segment ("a//b") or made only of "/" is rejected
  *
  * Each path segment is individually encodeURIComponent-encoded so that
  * "/" separators are preserved while special characters within segment
@@ -46,8 +48,12 @@ export function safeUrl(url) {
 export function safeWebdavUrl(filePath) {
 	if (!filePath) return ''
 	const segments = filePath.split('/')
-	// Reject any traversal attempts
-	if (segments.some(seg => seg === '..' || seg === '.')) return ''
+	// Trim the empty segments that a leading or trailing "/" leaves
+	while (segments[0] === '') segments.shift()
+	while (segments[segments.length - 1] === '') segments.pop()
+	if (segments.length === 0) return ''
+	// Reject inner empty segments and any traversal attempts
+	if (segments.some(seg => seg === '' || seg === '..' || seg === '.')) return ''
 	const encoded = segments.map(encodeURIComponent).join('/')
 	return `${getRootUrl()}/remote.php/webdav/${encoded}`
 }
