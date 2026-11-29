@@ -93,7 +93,7 @@
 									<span class="icon-error" aria-hidden="true" />
 								</template>
 								<template #action>
-									<NcButton @click="loadItems">
+									<NcButton @click="retryItems">
 										{{ t('talk_browser', 'Retry') }}
 									</NcButton>
 								</template>
@@ -187,7 +187,7 @@ import {
 } from '@nextcloud/vue'
 import { translate as t } from '@nextcloud/l10n'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
-import { generateUrl } from '@nextcloud/router'
+import { generateUrl, getRootUrl } from '@nextcloud/router'
 
 import ConversationPicker from './components/ConversationPicker.vue'
 import ContentTabs from './components/ContentTabs.vue'
@@ -204,6 +204,7 @@ import { useConversations } from './composables/useConversations.js'
 import { useSharedItems } from './composables/useSharedItems.js'
 import { fetchShareOverview } from './api/talk.js'
 import { TABS, CONVERSATION_TYPE } from './constants.js'
+import { buildAppPath, parseAppPath } from './utils/path.js'
 
 export default {
 	name: 'App',
@@ -235,19 +236,12 @@ export default {
 		const BASE = generateUrl('/apps/talk_browser').replace(/\/$/, '')
 
 		function parsePath() {
-			// Strip the base prefix, then split the remainder
-			const rest = window.location.pathname.replace(BASE, '').replace(/^\//, '')
-			const [rawToken, rawTab] = rest.split('/')
-			return {
-				token: rawToken ? decodeURIComponent(rawToken) : null,
-				tab: VALID_TABS.includes(rawTab) ? rawTab : null,
-			}
+			// Accepts both the pretty and the /index.php/ form of the app path
+			return parseAppPath(window.location.pathname, getRootUrl(), VALID_TABS)
 		}
 
 		function updatePath(token, tab, push = true) {
-			const path = token
-				? `${BASE}/${encodeURIComponent(token)}/${tab ?? 'overview'}`
-				: `${BASE}/`
+			const path = buildAppPath(BASE, token, tab)
 			if (window.location.pathname !== path) {
 				if (push) {
 					window.history.pushState({ token, tab }, '', path)
@@ -351,8 +345,8 @@ export default {
 			}
 		})
 
-		function loadItems() {
-			activeStore.value?.load()
+		function retryItems() {
+			activeStore.value?.retry()
 		}
 
 		function loadMoreItems() {
@@ -363,15 +357,44 @@ export default {
 			activeStore.value?.scanMore()
 		}
 
+		// Every conversation change bumps the overview generation and aborts the
+		// previous overview request. A request writes overview state only while
+		// its generation and token are still current, as in useSharedItems, so a
+		// slow response for an old conversation never replaces the new one's.
+		let overviewGeneration = 0
+		let overviewAbort = null
+
+		/** Abort the pending overview request and start a new generation. */
+		function cancelOverview() {
+			overviewGeneration++
+			if (overviewAbort) {
+				overviewAbort.abort()
+				overviewAbort = null
+			}
+		}
+
 		// When the conversation changes, reset all tab stores and reload overview.
 		// Do NOT force activeTab back to 'overview' here — onMounted handles the
 		// initial tab, and the user's manual tab switches should be respected.
 		watch(selectedToken, async (token, oldToken) => {
-			if (!token) return
+			cancelOverview()
 
-			// Reset every tab store so they re-fetch for the new conversation
+			// Reset every tab store so they re-fetch for the new conversation,
+			// and stop the old conversation's loads even when no conversation
+			// replaces it (Back to the base path).
 			for (const store of Object.values(tabStores)) {
 				store.reset()
+			}
+
+			overviewData.value = {}
+			overviewError.value = null
+			overviewLoading.value = false
+
+			if (!token) {
+				// The next conversation must not inherit this one's tab or highlight
+				activeTab.value = 'overview'
+				highlightId.value = null
+				return
 			}
 
 			// Only jump to overview when switching conversations (not on initial load)
@@ -380,13 +403,18 @@ export default {
 				highlightId.value = null
 			}
 
-			overviewData.value = {}
-			overviewError.value = null
+			const gen = overviewGeneration
+			overviewAbort = new AbortController()
+			const { signal } = overviewAbort
+			const isCurrent = () => gen === overviewGeneration && selectedToken.value === token
+
 			overviewLoading.value = true
 			try {
-				const result = await fetchShareOverview(token)
+				const result = await fetchShareOverview(token, undefined, signal)
+				if (!isCurrent()) return
 				overviewData.value = result
 			} catch (err) {
+				if (!isCurrent()) return
 				if (process.env.NODE_ENV !== 'production') {
 					// eslint-disable-next-line no-console
 					console.warn('[talk_browser] fetchShareOverview error:', err)
@@ -396,7 +424,7 @@ export default {
 					?? 'Failed to load overview'
 				overviewData.value = {}
 			} finally {
-				overviewLoading.value = false
+				if (gen === overviewGeneration) overviewLoading.value = false
 			}
 
 			// If we're on a non-overview tab (restored from URL), trigger its load now
@@ -480,7 +508,7 @@ export default {
 			itemsLoadingMore,
 			itemsError,
 			itemsHasMore,
-			loadItems,
+			retryItems,
 			loadMoreItems,
 			scanMoreItems,
 		}

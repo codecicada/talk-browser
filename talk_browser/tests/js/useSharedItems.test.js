@@ -202,8 +202,104 @@ describe('useSharedItems', () => {
 			await store.load()
 
 			expect(store.error.value).toBe('You are not allowed')
-			expect(store.loaded.value).toBe(true)
+			expect(store.loaded.value).toBe(false)
 			expect(store.loading.value).toBe(false)
+		})
+	})
+
+	describe('retry after an error', () => {
+		beforeEach(() => {
+			vi.spyOn(console, 'warn').mockImplementation(() => {})
+		})
+
+		it('load() fetches again after a failed first load', async () => {
+			vi.mocked(fetchSharedItems)
+				.mockRejectedValueOnce(new Error('Network Error'))
+				.mockResolvedValueOnce({ items: [{ id: 1 }], lastKnownMessageId: null })
+			const store = useSharedItems(ref('A'), 'file')
+
+			await store.load()
+			expect(store.error.value).toBe('Network Error')
+
+			await store.load()
+
+			expect(fetchSharedItems).toHaveBeenCalledTimes(2)
+			expect(store.error.value).toBe(null)
+			expect(store.items.value).toEqual([{ id: 1 }])
+			expect(store.loaded.value).toBe(true)
+		})
+
+		it('retry() after a failed first load fetches again', async () => {
+			vi.mocked(fetchSharedItems)
+				.mockRejectedValueOnce(new Error('Network Error'))
+				.mockResolvedValueOnce({ items: [{ id: 1 }], lastKnownMessageId: null })
+			const store = useSharedItems(ref('A'), 'file')
+
+			await store.load()
+			await store.retry()
+
+			expect(fetchSharedItems).toHaveBeenCalledTimes(2)
+			expect(store.error.value).toBe(null)
+			expect(store.items.value).toEqual([{ id: 1 }])
+		})
+
+		it('a second retry() while the first is running fetches nothing more', async () => {
+			vi.mocked(fetchSharedItems)
+				.mockResolvedValueOnce({ items: [{ id: 50 }], lastKnownMessageId: 50 })
+				.mockRejectedValueOnce(new Error('Network Error'))
+				.mockResolvedValueOnce({ items: [{ id: 49 }], lastKnownMessageId: null })
+			const store = useSharedItems(ref('A'), 'media')
+			await store.load()
+			await store.loadMore()
+
+			const first = store.retry()
+			await store.retry()
+			await first
+
+			expect(fetchSharedItems).toHaveBeenCalledTimes(3)
+			expect(store.items.value).toEqual([{ id: 50 }, { id: 49 }])
+		})
+
+		it('retry() after a failed loadMore fetches the same page', async () => {
+			vi.mocked(fetchSharedItems)
+				.mockResolvedValueOnce({ items: [{ id: 50 }], lastKnownMessageId: 50 })
+				.mockRejectedValueOnce(new Error('Network Error'))
+				.mockResolvedValueOnce({ items: [{ id: 49 }], lastKnownMessageId: null })
+			const store = useSharedItems(ref('A'), 'media')
+			await store.load()
+
+			await store.loadMore()
+			expect(store.error.value).toBe('Network Error')
+			expect(store.hasMore.value).toBe(true)
+
+			await store.retry()
+
+			expect(fetchSharedItems).toHaveBeenCalledTimes(3)
+			expect(vi.mocked(fetchSharedItems).mock.calls[2][2]).toBe(50)
+			expect(store.error.value).toBe(null)
+			expect(store.items.value).toEqual([{ id: 50 }, { id: 49 }])
+			expect(store.hasMore.value).toBe(false)
+		})
+
+		it('a failed scanMore() restores hasMore and retry() continues from the same cursor', async () => {
+			let next = 100
+			vi.mocked(fetchMessages).mockImplementation(async () => page(next--))
+			const store = useSharedItems(ref('A'), 'links')
+			await store.load()
+			expect(store.hasMore.value).toBe(true)
+
+			vi.mocked(fetchMessages).mockRejectedValueOnce(new Error('Network Error'))
+			await store.scanMore()
+
+			expect(store.error.value).toBe('Network Error')
+			expect(store.hasMore.value).toBe(true)
+			expect(vi.mocked(fetchMessages).mock.calls[3][1]).toBe(98)
+
+			await store.retry()
+
+			expect(store.error.value).toBe(null)
+			expect(vi.mocked(fetchMessages).mock.calls[4][1]).toBe(98)
+			expect(store.items.value).toHaveLength(6)
 		})
 	})
 })

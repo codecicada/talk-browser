@@ -150,7 +150,7 @@ export default {
 					this.resolvedTitle(item),
 					this.resolvedDescription(item) || '',
 				],
-				emptyNoun: 'links found',
+				emptyTitle: t('talk_browser', 'No links found yet'),
 				emptyAction: t('talk_browser', 'Type a URL into this conversation to see it here'),
 			}
 		},

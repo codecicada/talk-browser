@@ -300,3 +300,22 @@ describe('LinkList', () => {
 		})
 	})
 })
+
+describe('LinkList empty state', () => {
+	it('shows its own French empty title', async () => {
+		const { useTranslations } = await import('./stubs.js')
+		const { default: fr } = await import('../../../l10n/fr.json')
+		vi.stubGlobal('IntersectionObserver', function() {
+			return { observe() {}, unobserve() {}, disconnect() {} }
+		})
+		useTranslations(fr.translations)
+		try {
+			const title = mount(LinkList, { propsData: { items: [] } }).find('.nc-empty-content-stub__name')
+
+			expect(title.text()).toBe('Aucun lien trouvé pour l\'instant')
+		} finally {
+			useTranslations()
+			vi.unstubAllGlobals()
+		}
+	})
+})

@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import Vue from 'vue'
+import { register, unregister } from '@nextcloud/l10n'
 import useListBehavior from '../../src/composables/useListBehavior.js'
 
 Vue.config.productionTip = false
@@ -23,7 +24,7 @@ function mountList(propsData = {}, options = {}) {
 				return {
 					getItemName: item => item.name,
 					getSearchFields: item => [item.name, item.author],
-					emptyNoun: 'files',
+					emptyTitle: 'No files yet',
 					emptyAction: 'Share a file in this conversation to see it here',
 					...options,
 				}
@@ -68,7 +69,7 @@ describe('useListBehavior', () => {
 	})
 
 	describe('empty state', () => {
-		it('names the noun and the action when there is no search', () => {
+		it('shows the emptyTitle option and the action when there is no search', () => {
 			const vm = mountList({ items: [] })
 			expect(vm.emptyTitle).toBe('No files yet')
 			expect(vm.emptyDescription).toBe('Share a file in this conversation to see it here')
@@ -81,10 +82,15 @@ describe('useListBehavior', () => {
 			expect(vm.emptyDescription).toBe('Try a different search term')
 		})
 
-		it('falls back to "items" without an emptyNoun', () => {
-			const vm = mountList({ items: [] }, { emptyNoun: undefined, emptyAction: undefined })
-			expect(vm.emptyTitle).toBe('No items yet')
-			expect(vm.emptyDescription).toBe('')
+		it('falls back to a translated "No items yet" without an emptyTitle', () => {
+			register('talk_browser', { 'No items yet': 'Aucun élément pour l\'instant' })
+			try {
+				const vm = mountList({ items: [] }, { emptyTitle: undefined, emptyAction: undefined })
+				expect(vm.emptyTitle).toBe('Aucun élément pour l\'instant')
+				expect(vm.emptyDescription).toBe('')
+			} finally {
+				unregister('talk_browser')
+			}
 		})
 	})
 

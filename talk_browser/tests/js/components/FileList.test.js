@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount } from './mount.js'
+import { useTranslations } from './stubs.js'
+import fr from '../../../l10n/fr.json'
 import FileList from '../../../src/components/FileList.vue'
 
 vi.mock('@nextcloud/vue', () => import('./stubs.js').then(m => m.ncVue))
@@ -73,5 +75,16 @@ describe('FileList', () => {
 		expect(wrapper.find('.file-list__name').text()).toBe('report-1.pdf')
 		expect(wrapper.find('.file-list__meta').text()).toContain('2.0 KB')
 		expect(wrapper.find('.file-list__sender').text()).toBe('Alice')
+	})
+
+	it('shows its own French empty title', () => {
+		useTranslations(fr.translations)
+		try {
+			const title = mountList([]).find('.nc-empty-content-stub__name')
+
+			expect(title.text()).toBe('Aucun fichier pour l\'instant')
+		} finally {
+			useTranslations()
+		}
 	})
 })
