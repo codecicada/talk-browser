@@ -37,8 +37,9 @@ Paths are relative to the repository root. Baseline on `main` at `fd7c3b6`: four
 - [x] 4.3 `openspec validate upgrade-node-24 --strict`. Verify: valid.
   - tdd: no — validation of the change artifacts
   - result: `Change 'upgrade-node-24' is valid`
-- [ ] 4.4 After the PR is open, run `gh workflow run e2e.yml --ref <branch>` and wait for it. Verify: the `smoke` job passes on Node 24. Acceptance: run URL recorded here.
+- [x] 4.4 After the PR is open, run `gh workflow run e2e.yml --ref <branch>` and wait for it. Verify: the `smoke` job passes on Node 24. Acceptance: run URL recorded here.
   - tdd: no — end-to-end check on the CI runner
+  - result: https://github.com/codecicada/talk-browser/actions/runs/46279527583 on `b65a017` → `smoke=success`, `7 passed (26.0s)`; setup-node log `Resolved .nvmrc as 24`, `node: v24.22.3`; the job carries no annotations
 
 ## Workflow follow-up
 
