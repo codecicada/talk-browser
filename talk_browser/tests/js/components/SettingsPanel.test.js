@@ -11,6 +11,8 @@ vi.mock('@nextcloud/initial-state', () => ({ loadState: vi.fn() }))
 /**
  * Make loadState behave like @nextcloud/initial-state: return the value
  * when the key exists, the fallback when one is given, and throw otherwise.
+ *
+ * @param {object} values initial state of talk_browser, by key
  */
 function provideState(values) {
 	loadState.mockImplementation((app, key, fallback) => {
@@ -20,7 +22,12 @@ function provideState(values) {
 	})
 }
 
-/** The About list as [term, definition] pairs. */
+/**
+ * The About list as [term, definition] pairs.
+ *
+ * @param {object} wrapper mounted SettingsPanel
+ * @return {object} definition by term
+ */
 function aboutEntries(wrapper) {
 	const terms = wrapper.findAll('dt').wrappers.map(w => w.text())
 	const values = wrapper.findAll('dd').wrappers.map(w => w.text())

@@ -14,6 +14,13 @@ afterEach(() => {
 	}
 })
 
+/**
+ * Mount a component and register it for destruction after the test.
+ *
+ * @param {object} component Vue component to mount
+ * @param {object} [options] mounting options for @vue/test-utils
+ * @return {object} the test-utils wrapper
+ */
 export function mount(component, options) {
 	const wrapper = vtuMount(component, options)
 	mounted.push(wrapper)
