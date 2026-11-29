@@ -103,9 +103,24 @@ export const ncVue = {
 	NcTextField,
 }
 
-/** Replace `{key}` placeholders the way @nextcloud/l10n does, without translations. */
+// Translations the l10n stub looks up; empty means English.
+let catalog = {}
+
+/**
+ * Make the l10n stub translate through `table` (for example the
+ * `translations` of l10n/fr.json). Pass nothing to go back to English;
+ * a test that sets a table resets it before it ends.
+ *
+ * @param {object} [table] English key to translation
+ */
+export function useTranslations(table = {}) {
+	catalog = table
+}
+
+/** Replace `{key}` placeholders the way @nextcloud/l10n does, after an optional catalog lookup. */
 function translate(app, text, vars) {
-	return text.replace(/{(\w+)}/g, (match, key) => (vars && key in vars ? String(vars[key]) : match))
+	const translated = Object.hasOwn(catalog, text) ? catalog[text] : text
+	return translated.replace(/{(\w+)}/g, (match, key) => (vars && key in vars ? String(vars[key]) : match))
 }
 
 export const l10n = { translate, t: translate }

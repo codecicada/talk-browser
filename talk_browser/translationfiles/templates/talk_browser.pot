@@ -101,7 +101,7 @@ msgstr ""
 msgid "No results for \"{search}\""
 msgstr ""
 
-msgid "No {noun} yet"
+msgid "No items yet"
 msgstr ""
 
 #: /apps-dev/talk_browser/specialVueFakeDummyForL10nScript.js:279

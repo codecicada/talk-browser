@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
 import { mount } from './mount.js'
+import { useTranslations } from './stubs.js'
+import fr from '../../../l10n/fr.json'
 import MediaGallery from '../../../src/components/MediaGallery.vue'
 
 vi.mock('@nextcloud/vue', () => import('./stubs.js').then(m => m.ncVue))
@@ -101,5 +103,16 @@ describe('MediaGallery', () => {
 			expect(wrapper.find('.media-gallery__lightbox-counter').text()).toBe('2 / 2')
 			expect(wrapper.find('.media-gallery__lightbox-name').text()).toBe('photo-1.jpg')
 		})
+	})
+
+	it('shows its own French empty title', () => {
+		useTranslations(fr.translations)
+		try {
+			const title = mountGallery([]).find('.nc-empty-content-stub__name')
+
+			expect(title.text()).toBe('Aucune image ni vidéo pour l\'instant')
+		} finally {
+			useTranslations()
+		}
 	})
 })

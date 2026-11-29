@@ -87,7 +87,7 @@ export default {
 						?? item.messageParameters?.object?.name
 						?? 'Unknown file'
 				},
-				emptyNoun: 'files',
+				emptyTitle: t('talk_browser', 'No files yet'),
 				emptyAction: t('talk_browser', 'Share a file in this conversation to see it here'),
 			},
 		}

@@ -12,7 +12,8 @@ import { sortItems } from '../utils/sort.js'
  *   highlightClass {string}   — BEM class to add/remove for highlight animation
  *   getItemName(item) {fn}    — Returns display name string for an item
  *   getSearchFields(item) {fn}— Returns array of strings to search across (multi-field)
- *   emptyNoun {string}        — e.g. "files", "images or videos" (used in empty state)
+ *   emptyTitle {string}       — Translated empty-state sentence, e.g. t('talk_browser', 'No files yet');
+ *                               without it the title is "No items yet"
  *   emptyAction {string}      — e.g. "Share a file in this conversation to see it here"
  */
 const useListBehavior = {
@@ -62,8 +63,7 @@ const useListBehavior = {
 				return t('talk_browser', 'No results for "{search}"', { search: this.search })
 			}
 			const options = this.listBehaviorOptions || {}
-			const noun = options.emptyNoun || 'items'
-			return t('talk_browser', 'No {noun} yet', { noun })
+			return options.emptyTitle || t('talk_browser', 'No items yet')
 		},
 
 		emptyDescription() {
