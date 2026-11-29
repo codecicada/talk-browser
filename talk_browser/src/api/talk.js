@@ -56,12 +56,13 @@ export async function fetchNoteToSelf() {
  *
  * @param {string} token  - conversation token
  * @param {number} limit  - max items per type (default 7 for overview)
+ * @param {AbortSignal|null} signal - cancels the request when aborted
  * @returns {Promise<Object>} object keyed by objectType
  */
-export async function fetchShareOverview(token, limit = 7) {
+export async function fetchShareOverview(token, limit = 7, signal = null) {
 	const response = await axios.get(
 		ocsUrl(`/v1/chat/${token}/share/overview`),
-		{ headers: OCS_HEADERS, params: { limit } },
+		{ headers: OCS_HEADERS, params: { limit }, signal },
 	)
 	return response.data.ocs.data
 }

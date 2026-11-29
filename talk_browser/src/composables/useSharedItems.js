@@ -45,6 +45,10 @@ export function useSharedItems(tokenRef, objectType) {
 	let scanGeneration = 0
 	let abortController = null
 
+	// The step whose error is showing ('load' | 'loadMore' | 'scanMore'), so
+	// retry() can repeat it.
+	let failedStep = null
+
 	/** Cancel whatever is in flight and start a new generation. */
 	function cancelInFlight() {
 		scanGeneration++
@@ -99,8 +103,9 @@ export function useSharedItems(tokenRef, objectType) {
 		hasMore.value = false
 		linkMap.value = new Map()
 
-		// Set only when this load reached an end (data, empty or error) for the
-		// current conversation — never on abort or for a stale request.
+		// Set only when this load reached an end (data or empty) for the current
+		// conversation — never on error, abort or for a stale request, so a
+		// failed first load can run again.
 		let completed = false
 		try {
 			if (objectType === 'links') {
@@ -122,7 +127,7 @@ export function useSharedItems(tokenRef, objectType) {
 			error.value = err?.response?.data?.ocs?.meta?.message
 				?? err?.message
 				?? 'Failed to load items'
-			completed = true
+			failedStep = 'load'
 		} finally {
 			if (isLive(req)) {
 				loading.value = false
@@ -147,6 +152,7 @@ export function useSharedItems(tokenRef, objectType) {
 		} catch (err) {
 			if (isAbort(err) || !isCurrent(req)) return
 			error.value = err?.message ?? 'Failed to load more items'
+			failedStep = 'loadMore'
 		} finally {
 			if (isLive(req)) loadingMore.value = false
 		}
@@ -166,6 +172,10 @@ export function useSharedItems(tokenRef, objectType) {
 		} catch (err) {
 			if (isAbort(err) || !isCurrent(req)) return
 			error.value = err?.message ?? 'Failed to scan more links'
+			failedStep = 'scanMore'
+			// The cursor still points after the last page scanned, so more
+			// history remains and the next scan resumes from there.
+			hasMore.value = cursor.value !== null
 		} finally {
 			if (isLive(req)) loadingMore.value = false
 		}
@@ -182,6 +192,24 @@ export function useSharedItems(tokenRef, objectType) {
 		loadingMore.value = false
 		loaded.value = false
 		linkMap.value = new Map()
+		failedStep = null
+	}
+
+	/**
+	 * Clear the error and repeat the step that failed: the first load, or the
+	 * next page from the saved cursor.
+	 * @return {Promise<void>}
+	 */
+	function retry() {
+		// Nothing failed, or a retry already cleared the error: do nothing, so
+		// a double click never dismisses an error without fetching.
+		if (!error.value) return Promise.resolve()
+		const step = failedStep
+		failedStep = null
+		error.value = null
+		if (step === 'loadMore') return loadMore()
+		if (step === 'scanMore') return scanMore()
+		return load()
 	}
 
 	// ── Link extraction ────────────────────────────────────────────────────────
@@ -260,5 +288,6 @@ export function useSharedItems(tokenRef, objectType) {
 		loadMore,
 		scanMore,
 		reset,
+		retry,
 	}
 }
