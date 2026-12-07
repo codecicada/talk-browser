@@ -142,6 +142,18 @@ docker compose down -v                  # removes only this project
 
 `first-boot.sh`, `sync-app.sh` and the `make l10n-*` targets all go through `docker compose`, so they act on the project `COMPOSE_PROJECT_NAME` selects.
 
+### Testing another Nextcloud version
+
+`NC_VERSION` (default `31`) picks the `nextcloud` image tag. Use a separate project, because a Nextcloud volume cannot move back to an older major:
+
+```bash
+export COMPOSE_PROJECT_NAME=tb-nc35 NC_PORT=18135 NC_VERSION=35
+docker compose up -d
+./first-boot.sh
+```
+
+Raise `max-version` in `appinfo/info.xml` before testing a major above it, or Nextcloud refuses to enable the app.
+
 ### Translations
 
 Strings are extracted with Nextcloud's `translationtool.phar`:
@@ -180,7 +192,7 @@ Labels defined in `src/constants.js` must also be listed in `src/l10n-strings.js
 talk-browser/                           # repository root
 ├── .github/workflows/ci.yml            # lint, build, JS and PHP tests
 ├── .github/workflows/e2e.yml           # nightly Playwright smoke tests
-├── docker-compose.yml                  # Nextcloud 31 + MariaDB + fix-perms init container
+├── docker-compose.yml                  # Nextcloud (NC_VERSION, default 31) + MariaDB + fix-perms init container
 ├── docker/
 │   ├── apache/apps-dev.conf            # Apache alias for /apps-dev static asset serving
 │   ├── config.php                      # reference dev config (debug, log level)
