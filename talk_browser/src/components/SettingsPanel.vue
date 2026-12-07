@@ -48,7 +48,7 @@
 
 <script>
 import { NcCheckboxRadioSwitch } from '@nextcloud/vue'
-import { translate as t } from '@nextcloud/l10n'
+import { t } from '../translate.js'
 import { loadState } from '@nextcloud/initial-state'
 import { CONVERSATION_SORT, DEFAULT_CONVERSATION_SORT } from '../utils/conversationSort.js'
 

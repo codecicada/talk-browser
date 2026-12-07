@@ -188,7 +188,7 @@ import {
 	NcEmptyContent,
 	NcLoadingIcon,
 } from '@nextcloud/vue'
-import { translate as t } from '@nextcloud/l10n'
+import { t } from './translate.js'
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { generateUrl, getRootUrl } from '@nextcloud/router'
 

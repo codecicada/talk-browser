@@ -140,7 +140,7 @@
 <script>
 import { NcButton, NcEmptyContent, NcLoadingIcon, NcModal } from '@nextcloud/vue'
 import { getRootUrl } from '@nextcloud/router'
-import { translate as t } from '@nextcloud/l10n'
+import { t } from '../translate.js'
 import { safeUrl, safeWebdavUrl, safeFileId } from '../utils/url.js'
 import useListBehavior from '../composables/useListBehavior.js'
 

@@ -1,4 +1,4 @@
-import { translate as t } from '@nextcloud/l10n'
+import { t } from '../translate.js'
 import { sortItems } from '../utils/sort.js'
 
 /**

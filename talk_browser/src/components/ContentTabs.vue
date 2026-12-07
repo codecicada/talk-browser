@@ -56,7 +56,7 @@
 
 <script>
 import { NcTextField } from '@nextcloud/vue'
-import { translate as t } from '@nextcloud/l10n'
+import { t } from '../translate.js'
 import { TABS, SORT_OPTIONS } from '../constants.js'
 
 export default {

@@ -98,7 +98,7 @@
 
 <script>
 import { NcButton, NcEmptyContent, NcLoadingIcon } from '@nextcloud/vue'
-import { translate as t } from '@nextcloud/l10n'
+import { t } from '../translate.js'
 import { generateUrl } from '@nextcloud/router'
 import { safeUrl } from '../utils/url.js'
 import { fetchOgMeta, fetchOgImage } from '../api/talk.js'

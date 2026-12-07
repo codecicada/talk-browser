@@ -74,7 +74,7 @@
 <script>
 import { NcAvatar, NcEmptyContent, NcLoadingIcon, NcTextField } from '@nextcloud/vue'
 import { getRootUrl } from '@nextcloud/router'
-import { translate as t } from '@nextcloud/l10n'
+import { t } from '../translate.js'
 import { getCurrentUser } from '@nextcloud/auth'
 
 export default {
