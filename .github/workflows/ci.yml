@@ -39,6 +39,16 @@ jobs:
           cache-dependency-path: talk_browser/package-lock.json
       - run: npm ci
       - run: npm run build
+      # The App Store validates info.xml against this schema on upload.
+      - name: Validate info.xml against the App Store schema
+        run: |
+          command -v xmllint >/dev/null || { sudo apt-get update -q && sudo apt-get install -yq libxml2-utils; }
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/info.xsd" https://apps.nextcloud.com/schema/apps/info.xsd
+          xmllint --noout --schema "$RUNNER_TEMP/info.xsd" appinfo/info.xml
+      - name: Build and check the release archives
+        run: |
+          make check-version stage archives
+          sh scripts/check-archives.sh "$(node -p "require('./package.json').version")"
 
   test-js:
     runs-on: ubuntu-latest
