@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the Talk Browser settings modal opened from the sidebar: the group conversation visibility toggle, its saved preference and the About section.
+Defines the Talk Browser settings modal opened from the sidebar: the group conversation visibility toggle, the conversation sort order, their saved preferences and the About section.
 
 ## Requirements
 
