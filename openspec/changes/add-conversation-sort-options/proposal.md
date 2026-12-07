@@ -2,7 +2,7 @@
 
 **TL;DR**
 - The conversation list follows the Talk API's order, not one the user chose.
-- Settings gets a "Sort conversations" choice: Recent activity (default), Name A–Z, Name Z–A, Unread first.
+- Settings gets a "Sort conversations" choice: Recent activity (default), Name A→Z, Name Z→A, Unread first.
 - Note to self stays first; the choice is saved in the browser.
 
 ## Why

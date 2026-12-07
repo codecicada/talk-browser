@@ -30,7 +30,9 @@
 			:close-on-click-outside="true"
 			@update:open="showSettingsModal = $event">
 			<SettingsPanel :hide-group-conversations="hideGroupConversations"
-				@update:hide-group-conversations="onUpdateHideGroupConversations" />
+				:conversation-sort="conversationSort"
+				@update:hide-group-conversations="onUpdateHideGroupConversations"
+				@update:conversation-sort="onUpdateConversationSort" />
 		</NcDialog>
 
 		<!-- Main content area -->
@@ -206,6 +208,7 @@ import { useSharedItems } from './composables/useSharedItems.js'
 import { fetchShareOverview } from './api/talk.js'
 import { TABS, CONVERSATION_TYPE } from './constants.js'
 import { buildAppPath, parseAppPath } from './utils/path.js'
+import { DEFAULT_CONVERSATION_SORT, isConversationSort, sortConversations } from './utils/conversationSort.js'
 
 export default {
 	name: 'App',
@@ -313,11 +316,47 @@ export default {
 			}
 		}
 
+		// ── Settings: conversation sort order ────────────────────────────────
+		const SORT_LS_KEY = 'talk_browser.conversationSort'
+
+		/**
+		 * Read the conversation sort order from localStorage.
+		 *
+		 * @return {string} the stored order; the default if unset, unknown or storage is unavailable
+		 */
+		function readConversationSortPref() {
+			try {
+				const stored = localStorage.getItem(SORT_LS_KEY)
+				return isConversationSort(stored) ? stored : DEFAULT_CONVERSATION_SORT
+			} catch (e) {
+				return DEFAULT_CONVERSATION_SORT
+			}
+		}
+
+		const conversationSort = ref(readConversationSortPref())
+
+		/**
+		 * Apply and persist the conversation sort order.
+		 *
+		 * @param {string} value - one of CONVERSATION_SORTS
+		 */
+		function onUpdateConversationSort(value) {
+			conversationSort.value = value
+			try {
+				localStorage.setItem(SORT_LS_KEY, value)
+			} catch (e) {
+				// ignore storage errors
+			}
+		}
+
+		// Group filter first, then sort; ConversationPicker's search keeps this order.
 		const filteredConversations = computed(() => {
-			if (!hideGroupConversations.value) return conversations.value
-			return conversations.value.filter(
-				c => c.type !== CONVERSATION_TYPE.GROUP && c.type !== CONVERSATION_TYPE.PUBLIC,
-			)
+			const visible = hideGroupConversations.value
+				? conversations.value.filter(
+					c => c.type !== CONVERSATION_TYPE.GROUP && c.type !== CONVERSATION_TYPE.PUBLIC,
+				)
+				: conversations.value
+			return sortConversations(visible, conversationSort.value)
 		})
 
 		// ── Active tab ───────────────────────────────────────────────────────
@@ -550,6 +589,8 @@ export default {
 			hideGroupConversations,
 			showSettingsModal,
 			onUpdateHideGroupConversations,
+			conversationSort,
+			onUpdateConversationSort,
 			// tabs
 			activeTab,
 			highlightId,

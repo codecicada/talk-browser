@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Choose conversation sort order
-The settings panel's View section SHALL offer a single choice labelled "Sort conversations" with four options: Recent activity, Name A–Z, Name Z–A and Unread first. The conversation list SHALL follow the chosen order immediately.
+The settings panel's View section SHALL offer a single choice labelled "Sort conversations" with four options: Recent activity, Name A→Z, Name Z→A and Unread first. The conversation list SHALL follow the chosen order immediately.
 
 #### Scenario: Recent activity is the default
 - **GIVEN** no stored sort preference
@@ -12,7 +12,7 @@ The settings panel's View section SHALL offer a single choice labelled "Sort con
 - **AND** the conversation list SHALL be in Recent activity order
 
 #### Scenario: User changes the sort order
-- **WHEN** the user selects "Name A–Z"
+- **WHEN** the user selects "Name A→Z"
 - **THEN** the conversation list SHALL be reordered by name without reloading
 
 ### Requirement: Conversation sort orders
@@ -23,12 +23,12 @@ Each order SHALL apply to the conversations the list shows, after the group visi
 - **THEN** conversations SHALL be listed by last activity, newest first
 - **AND** conversations with no recorded activity SHALL come last
 
-#### Scenario: Name A–Z
-- **WHEN** the order is Name A–Z
+#### Scenario: Name A→Z
+- **WHEN** the order is Name A→Z
 - **THEN** conversations SHALL be listed by display name, A to Z, ignoring case and accents
 
-#### Scenario: Name Z–A
-- **WHEN** the order is Name Z–A
+#### Scenario: Name Z→A
+- **WHEN** the order is Name Z→A
 - **THEN** conversations SHALL be listed by display name, Z to A, ignoring case and accents
 
 #### Scenario: Unread first
@@ -46,7 +46,7 @@ Note to self SHALL be the first conversation in the list whatever the sort order
 
 #### Scenario: Note to self under a name sort
 - **GIVEN** a conversation named "Alice" and Note to self
-- **WHEN** the order is Name A–Z
+- **WHEN** the order is Name A→Z
 - **THEN** Note to self SHALL be first and "Alice" second
 
 #### Scenario: Note to self with older activity

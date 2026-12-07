@@ -9,6 +9,20 @@
 				@update:checked="onToggleGroupConversations">
 				{{ t('talk_browser', 'Show group conversations') }}
 			</NcCheckboxRadioSwitch>
+			<fieldset class="settings-panel__sort">
+				<legend class="settings-panel__sort-legend">
+					{{ t('talk_browser', 'Sort conversations') }}
+				</legend>
+				<NcCheckboxRadioSwitch v-for="option in sortOptions"
+					:key="option.value"
+					type="radio"
+					name="talk-browser-conversation-sort"
+					:value="option.value"
+					:checked="conversationSort"
+					@update:checked="onSelectSort">
+					{{ option.label }}
+				</NcCheckboxRadioSwitch>
+			</fieldset>
 		</div>
 
 		<!-- About section -->
@@ -36,6 +50,7 @@
 import { NcCheckboxRadioSwitch } from '@nextcloud/vue'
 import { translate as t } from '@nextcloud/l10n'
 import { loadState } from '@nextcloud/initial-state'
+import { CONVERSATION_SORT, DEFAULT_CONVERSATION_SORT } from '../utils/conversationSort.js'
 
 export default {
 	name: 'SettingsPanel',
@@ -49,9 +64,13 @@ export default {
 			type: Boolean,
 			default: false,
 		},
+		conversationSort: {
+			type: String,
+			default: DEFAULT_CONVERSATION_SORT,
+		},
 	},
 
-	emits: ['update:hide-group-conversations'],
+	emits: ['update:hide-group-conversations', 'update:conversation-sort'],
 
 	data() {
 		let appVersion = ''
@@ -65,6 +84,12 @@ export default {
 		return {
 			appVersion,
 			appLicence,
+			sortOptions: [
+				{ value: CONVERSATION_SORT.RECENT, label: t('talk_browser', 'Recent activity') },
+				{ value: CONVERSATION_SORT.NAME_ASC, label: t('talk_browser', 'Name A→Z') },
+				{ value: CONVERSATION_SORT.NAME_DESC, label: t('talk_browser', 'Name Z→A') },
+				{ value: CONVERSATION_SORT.UNREAD, label: t('talk_browser', 'Unread first') },
+			],
 		}
 	},
 
@@ -74,6 +99,10 @@ export default {
 		onToggleGroupConversations(checked) {
 			// checked = true means "show group conversations" → hideGroupConversations = false
 			this.$emit('update:hide-group-conversations', !checked)
+		},
+
+		onSelectSort(value) {
+			this.$emit('update:conversation-sort', value)
 		},
 	},
 }
@@ -99,6 +128,18 @@ export default {
 	text-transform: uppercase;
 	letter-spacing: 0.04em;
 	margin: 0 0 8px;
+}
+
+.settings-panel__sort {
+	border: 0;
+	margin: 12px 0 0;
+	padding: 0;
+}
+
+.settings-panel__sort-legend {
+	padding: 0;
+	margin: 0 0 4px;
+	font-weight: 600;
 }
 
 .settings-panel__about-list {

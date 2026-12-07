@@ -90,4 +90,49 @@ describe('SettingsPanel', () => {
 
 		expect(wrapper.emitted('update:hide-group-conversations')).toEqual([[true]])
 	})
+
+	describe('Sort conversations', () => {
+		/**
+		 * The sort radios as [label, value, checked] triples.
+		 *
+		 * @param {object} wrapper mounted SettingsPanel
+		 * @return {Array} one entry per radio, in display order
+		 */
+		function radios(wrapper) {
+			return wrapper.findAll('.settings-panel__sort label').wrappers.map(label => {
+				const input = label.find('input[type="radio"]')
+				return [label.text(), input.attributes('value'), input.element.checked]
+			})
+		}
+
+		it('offers the four orders under "Sort conversations"', () => {
+			provideState({})
+			const wrapper = mount(SettingsPanel)
+
+			expect(wrapper.find('.settings-panel__sort legend').text()).toBe('Sort conversations')
+			expect(radios(wrapper)).toEqual([
+				['Recent activity', 'recent', true],
+				['Name A→Z', 'name-asc', false],
+				['Name Z→A', 'name-desc', false],
+				['Unread first', 'unread', false],
+			])
+		})
+
+		it('checks the radio matching the conversationSort prop', () => {
+			provideState({})
+			const wrapper = mount(SettingsPanel, { propsData: { conversationSort: 'name-desc' } })
+
+			expect(radios(wrapper).filter(([, , checked]) => checked).map(([, value]) => value))
+				.toEqual(['name-desc'])
+		})
+
+		it('emits update:conversation-sort with the selected order', async () => {
+			provideState({})
+			const wrapper = mount(SettingsPanel, { propsData: { conversationSort: 'recent' } })
+
+			await wrapper.find('.settings-panel__sort input[value="unread"]').trigger('change')
+
+			expect(wrapper.emitted('update:conversation-sort')).toEqual([['unread']])
+		})
+	})
 })

@@ -48,8 +48,9 @@ Talk's room objects already carry `lastActivity` (Unix seconds),
 - The order is recomputed only when the conversation list or the preference
   changes. The list is not polled, so unread counts and activity are as of
   the last load.
-- Four new strings to translate (label plus three option names; "Recent
-  activity" is one of them).
+- Three new strings to translate ("Sort conversations", "Recent activity",
+  "Unread first"). The name orders reuse the existing "Name A→Z" and
+  "Name Z→A" list-sort strings so the app uses one spelling.
 
 ## Alternatives
 

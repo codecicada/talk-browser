@@ -173,6 +173,18 @@ msgstr ""
 msgid "Show group conversations"
 msgstr ""
 
+#: /apps-dev/talk_browser/src/components/SettingsPanel.vue
+msgid "Sort conversations"
+msgstr ""
+
+#: /apps-dev/talk_browser/src/components/SettingsPanel.vue
+msgid "Recent activity"
+msgstr ""
+
+#: /apps-dev/talk_browser/src/components/SettingsPanel.vue
+msgid "Unread first"
+msgstr ""
+
 #. TRANSLATORS src/components/SettingsPanel.vue:17
 #: /apps-dev/talk_browser/specialVueFakeDummyForL10nScript.js:494
 msgid "About"
