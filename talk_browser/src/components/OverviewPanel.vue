@@ -80,7 +80,7 @@
 <script>
 import { NcEmptyContent, NcLoadingIcon } from '@nextcloud/vue'
 import { getRootUrl } from '@nextcloud/router'
-import { translate as t } from '@nextcloud/l10n'
+import { t } from '../translate.js'
 import { TABS } from '../constants.js'
 import { safeFileId } from '../utils/url.js'
 
