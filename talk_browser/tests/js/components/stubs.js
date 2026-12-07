@@ -45,13 +45,21 @@ const NcLoadingIcon = {
 
 const NcCheckboxRadioSwitch = {
 	name: 'NcCheckboxRadioSwitch',
-	props: { checked: { type: Boolean, default: false } },
+	// Same checked/value contract as @nextcloud/vue 8: a radio is checked when
+	// `checked` equals its `value`, and selecting it emits that value.
+	props: {
+		checked: { type: [Boolean, String], default: false },
+		type: { type: String, default: 'checkbox' },
+		value: { type: String, default: null },
+		name: { type: String, default: null },
+	},
 	render(h) {
+		const radio = this.type === 'radio'
 		return h('label', { class: 'nc-checkbox-stub' }, [
 			h('input', {
-				attrs: { type: 'checkbox' },
-				domProps: { checked: this.checked },
-				on: { change: (e) => this.$emit('update:checked', e.target.checked) },
+				attrs: { type: radio ? 'radio' : 'checkbox', name: this.name, value: this.value },
+				domProps: { checked: radio ? this.checked === this.value : this.checked },
+				on: { change: (e) => this.$emit('update:checked', radio ? this.value : e.target.checked) },
 			}),
 			this.$slots.default,
 		])

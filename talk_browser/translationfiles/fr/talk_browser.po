@@ -165,6 +165,18 @@ msgstr "Vue"
 msgid "Show group conversations"
 msgstr "Afficher les conversations de groupe"
 
+#: /apps-dev/talk_browser/src/components/SettingsPanel.vue
+msgid "Sort conversations"
+msgstr "Trier les conversations"
+
+#: /apps-dev/talk_browser/src/components/SettingsPanel.vue
+msgid "Recent activity"
+msgstr "Activité récente"
+
+#: /apps-dev/talk_browser/src/components/SettingsPanel.vue
+msgid "Unread first"
+msgstr "Non lus d'abord"
+
 #: /apps-dev/talk_browser/specialVueFakeDummyForL10nScript.js:494
 msgid "About"
 msgstr "À propos"

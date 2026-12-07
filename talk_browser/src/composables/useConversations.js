@@ -34,7 +34,8 @@ export function useConversations() {
 			// Load all conversations
 			const all = await fetchConversations()
 
-			// Ensure Note to Self is first in the list
+			// Ensure Note to Self is in the list exactly once. Its position is
+			// owned by sortConversations(), which keeps it first in every order.
 			const withoutNts = all.filter(c => c.type !== CONVERSATION_TYPE.NOTE_TO_SELF)
 			conversations.value = [noteToSelf, ...withoutNts]
 

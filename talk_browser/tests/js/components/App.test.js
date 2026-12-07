@@ -218,6 +218,97 @@ describe('App', () => {
 		})
 	})
 
+	describe('conversation sort', () => {
+		const SORT_KEY = 'talk_browser.conversationSort'
+		const tokens = wrapper => wrapper.vm.filteredConversations.map(c => c.token)
+
+		/**
+		 * Mount the app with the settings dialog open, once conversations are loaded.
+		 *
+		 * @return {Promise<object>} the wrapper
+		 */
+		async function mountWithSettings() {
+			const wrapper = mountApp()
+			await flush()
+			wrapper.vm.showSettingsModal = true
+			await flush()
+			return wrapper
+		}
+
+		beforeEach(() => {
+			localStorage.clear()
+			vi.mocked(fetchConversations).mockResolvedValue([
+				// recent: B C G · name-asc: G B C · name-desc: C B G · unread: C G B
+				{ token: 'B', type: 1, displayName: 'Bob', lastActivity: 300, unreadMessages: 0 },
+				{ token: 'G', type: 2, displayName: 'Alpine club', lastActivity: 100, unreadMessages: 4 },
+				{ token: 'C', type: 1, displayName: 'carol', lastActivity: 200, unreadMessages: 1 },
+			])
+		})
+
+		afterEach(() => {
+			vi.restoreAllMocks()
+			localStorage.clear()
+		})
+
+		it('defaults to recent activity, Note to self first', async () => {
+			const wrapper = await mountWithSettings()
+
+			expect(wrapper.vm.conversationSort).toBe('recent')
+			expect(tokens(wrapper)).toEqual(['A', 'B', 'C', 'G'])
+			expect(wrapper.findComponent({ name: 'SettingsPanel' }).vm.$attrs['conversation-sort']).toBe('recent')
+		})
+
+		it('uses a stored valid order', async () => {
+			localStorage.setItem(SORT_KEY, 'name-desc')
+			const wrapper = await mountWithSettings()
+
+			expect(wrapper.vm.conversationSort).toBe('name-desc')
+			expect(tokens(wrapper)).toEqual(['A', 'C', 'B', 'G'])
+		})
+
+		it('falls back to recent activity for an unknown stored value', async () => {
+			localStorage.setItem(SORT_KEY, 'date-desc')
+			const wrapper = await mountWithSettings()
+
+			expect(wrapper.vm.conversationSort).toBe('recent')
+		})
+
+		it('reorders the list and stores the choice when the panel emits', async () => {
+			const wrapper = await mountWithSettings()
+
+			wrapper.findComponent({ name: 'SettingsPanel' }).vm.$emit('update:conversation-sort', 'name-asc')
+			await flush()
+
+			expect(tokens(wrapper)).toEqual(['A', 'G', 'B', 'C'])
+			expect(localStorage.getItem(SORT_KEY)).toBe('name-asc')
+		})
+
+		it('sorts after hiding group conversations', async () => {
+			localStorage.setItem('talk_browser.hideGroupConversations', 'true')
+			localStorage.setItem(SORT_KEY, 'unread')
+			const wrapper = await mountWithSettings()
+
+			expect(tokens(wrapper)).toEqual(['A', 'C', 'B'])
+		})
+
+		it('works for the session when localStorage throws', async () => {
+			vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+				throw new Error('SecurityError')
+			})
+			vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+				throw new Error('QuotaExceededError')
+			})
+			const wrapper = await mountWithSettings()
+			expect(wrapper.vm.conversationSort).toBe('recent')
+
+			wrapper.findComponent({ name: 'SettingsPanel' }).vm.$emit('update:conversation-sort', 'name-asc')
+			await flush()
+
+			expect(wrapper.vm.conversationSort).toBe('name-asc')
+			expect(tokens(wrapper)).toEqual(['A', 'G', 'B', 'C'])
+		})
+	})
+
 	describe('history', () => {
 		let pushState = null
 
