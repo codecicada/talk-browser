@@ -30,7 +30,7 @@ services:
       "
 
   nextcloud:
-    image: nextcloud:31
+    image: nextcloud:${NC_VERSION:-31}
     restart: unless-stopped
     ports:
       # Host port: NC_PORT (default 8080). Set it, plus COMPOSE_PROJECT_NAME,
