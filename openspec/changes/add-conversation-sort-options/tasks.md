@@ -43,9 +43,10 @@ Commands run from `talk_browser/`.
 - [x] 5.1 Run the full suite, lint and build.
   - tdd: no — verification only
   - accept: `npm run lint`, `npm run test:coverage` and `npm run build` all exit 0
-- [ ] 5.2 Check in a running Nextcloud: open Settings, pick each order, reload, confirm the list and the selected radio match; Note to self stays first.
+- [x] 5.2 Check in a running Nextcloud: open Settings, pick each order, reload, confirm the list and the selected radio match; Note to self stays first.
   - tdd: no — manual check of the real UI
   - accept: observed behaviour matches every scenario in the delta spec
+  - result: local NC 31 + Talk, 7 conversations (names with case/accents, distinct activity, 3 with unread). Default Recent activity, Name A→Z, Name Z→A and Unread first each gave the expected order with Note to self first; the choice was saved under `talk_browser.conversationSort`, restored after reload (list and radio), and search kept the sorted order.
 
 ## Workflow follow-up
 
