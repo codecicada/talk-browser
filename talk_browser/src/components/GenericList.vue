@@ -147,7 +147,7 @@ export default {
 			if (!obj) return 'icon-more'
 			switch (obj.type) {
 			case 'geo-location': return 'icon-address'
-			case 'deck-card': return 'icon-deck'
+			case 'deck-card': return 'icon-category-organization'
 			default: return 'icon-more'
 			}
 		},

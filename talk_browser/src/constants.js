@@ -66,7 +66,7 @@ export const TABS = [
 		id: 'voice',
 		label: 'Voice notes',
 		objectType: 'voice',
-		icon: 'icon-microphone',
+		icon: 'icon-audio',
 		sortKeys: ['date', 'name'],
 	},
 	{
