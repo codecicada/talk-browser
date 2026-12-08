@@ -10,7 +10,8 @@
 
 <p align="center">
   <a href="https://github.com/codecicada/talk-browser/actions/workflows/ci.yml"><img src="https://github.com/codecicada/talk-browser/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/Nextcloud-29%E2%80%9334-0082c9?logo=nextcloud&logoColor=white" alt="Nextcloud 29–34">
+  <a href="https://apps.nextcloud.com/apps/talk_browser"><img src="https://img.shields.io/badge/App%20Store-talk__browser-0082c9?logo=nextcloud&logoColor=white" alt="Nextcloud App Store"></a>
+  <img src="https://img.shields.io/badge/Nextcloud-29%E2%80%9335-0082c9?logo=nextcloud&logoColor=white" alt="Nextcloud 29–35">
   <img src="https://img.shields.io/badge/PHP-%E2%89%A5%208.1-777bb4?logo=php&logoColor=white" alt="PHP ≥ 8.1">
 </p>
 
@@ -28,13 +29,24 @@
 
 ## Requirements
 
-- Nextcloud 29 to 34
+- Nextcloud 29 to 35
 - PHP 8.1 or newer
 - [Nextcloud Talk](https://apps.nextcloud.com/apps/spreed) (`spreed`) installed and enabled
 
 ## Installation
 
-The app is not on the Nextcloud App Store. Each release is published as a zip on the [GitHub releases page](https://github.com/codecicada/talk-browser/releases).
+### From the App Store
+
+Talk Browser is on the [Nextcloud App Store](https://apps.nextcloud.com/apps/talk_browser).
+
+1. As an admin, open **Apps** in Nextcloud and search for **Talk Browser** (category *Social & communication*), then click **Download and enable**. Or run: `php occ app:install talk_browser`.
+2. Open **Talk Browser** from the top navigation bar.
+
+Nextcloud then offers updates on the Apps page like any other app.
+
+### Manual install
+
+Each release is also published on the [GitHub releases page](https://github.com/codecicada/talk-browser/releases), as `talk_browser-X.Y.Z.zip` and `talk_browser-X.Y.Z.tar.gz`.
 
 1. Download `talk_browser-X.Y.Z.zip` from the latest release.
 2. Extract it into your Nextcloud `custom_apps/` folder, so the app lives at `custom_apps/talk_browser/`.
