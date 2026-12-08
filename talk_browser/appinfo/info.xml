@@ -18,7 +18,7 @@ Talk Browser adds a page to Nextcloud where you can explore everything shared in
 
 **Requirements:** Nextcloud Talk (spreed) must be installed and enabled.
     ]]></description>
-    <version>1.1.3</version>
+    <version>1.2.0</version>
     <licence>MIT</licence>
     <author mail="contact@codecicada.com" homepage="https://github.com/codecicada">Code Cicada</author>
     <namespace>TalkContentBrowser</namespace>
