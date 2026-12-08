@@ -4,7 +4,7 @@
 			:name="emptyTitle"
 			:description="emptyDescription">
 			<template #icon>
-				<span :class="isVoice ? 'icon-microphone' : 'icon-sound'" />
+				<span :class="isVoice ? 'icon-audio' : 'icon-sound'" />
 			</template>
 		</NcEmptyContent>
 
@@ -23,7 +23,7 @@
 						class="audio-list__player"
 						@error="markBroken(item.id)" />
 					<span v-else class="audio-list__broken">
-						<span :class="isVoice ? 'icon-microphone' : 'icon-sound'" aria-hidden="true" />
+						<span :class="isVoice ? 'icon-audio' : 'icon-sound'" aria-hidden="true" />
 						{{ t('talk_browser', 'Audio unavailable') }}
 					</span>
 				</div>
