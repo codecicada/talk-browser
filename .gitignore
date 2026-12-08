@@ -4,6 +4,7 @@ node_modules/
 .opencode/
 .claude/*
 !.claude/skills/
+!.claude/settings.json
 *.zip
 /build/
 *.tar.gz
