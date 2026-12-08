@@ -26,7 +26,10 @@ Talk Browser adds a page to Nextcloud where you can explore everything shared in
     <website>https://github.com/codecicada/talk-browser</website>
     <bugs>https://github.com/codecicada/talk-browser/issues</bugs>
     <repository type="git">https://github.com/codecicada/talk-browser</repository>
-    <screenshot>https://raw.githubusercontent.com/codecicada/talk-browser/main/docs/screenshots/talk-browser.png</screenshot>
+    <screenshot>https://raw.githubusercontent.com/codecicada/talk-browser/main/docs/screenshots/overview.png</screenshot>
+    <screenshot>https://raw.githubusercontent.com/codecicada/talk-browser/main/docs/screenshots/media.png</screenshot>
+    <screenshot>https://raw.githubusercontent.com/codecicada/talk-browser/main/docs/screenshots/links.png</screenshot>
+    <screenshot>https://raw.githubusercontent.com/codecicada/talk-browser/main/docs/screenshots/locations.png</screenshot>
 
     <dependencies>
         <php min-version="8.1"/>
