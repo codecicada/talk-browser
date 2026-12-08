@@ -169,6 +169,52 @@ describe('App', () => {
 		})
 	})
 
+	describe('hidden tabs', () => {
+		const passedHiddenTabs = wrapper => wrapper.findComponent({ name: 'ContentTabs' }).vm.$attrs['hidden-tabs']
+
+		it('hides nothing while the overview loads', async () => {
+			const wrapper = mountApp()
+			await flush()
+
+			expect(wrapper.vm.overviewLoading).toBe(true)
+			expect(wrapper.vm.hiddenTabs).toEqual([])
+		})
+
+		it('hides the types the overview has nothing of, never Overview or Links', async () => {
+			const wrapper = mountApp()
+			await flush()
+			overviews.A.resolve({ file: [{ id: 1 }], audio: [] })
+			await flush()
+
+			expect(wrapper.vm.hiddenTabs).toEqual(['media', 'audio', 'voice', 'location', 'other'])
+			expect(passedHiddenTabs(wrapper)).toEqual(wrapper.vm.hiddenTabs)
+		})
+
+		it('hides nothing when the overview fails', async () => {
+			vi.spyOn(console, 'warn').mockImplementation(() => {})
+			const wrapper = mountApp()
+			await flush()
+			overviews.A.reject(new Error('Network Error'))
+			await flush()
+
+			expect(wrapper.vm.overviewError).toBe('Network Error')
+			expect(wrapper.vm.hiddenTabs).toEqual([])
+			vi.restoreAllMocks()
+		})
+
+		it('keeps an empty active tab selected and passes it as hidden', async () => {
+			const wrapper = mountApp()
+			await flush()
+			wrapper.vm.activeTab = 'audio'
+			overviews.A.resolve({ file: [{ id: 1 }] })
+			await flush()
+
+			// ContentTabs keeps the active tab visible (see ContentTabs.test.js)
+			expect(wrapper.vm.activeTab).toBe('audio')
+			expect(passedHiddenTabs(wrapper)).toContain('audio')
+		})
+	})
+
 	describe('empty token', () => {
 		it('resets every tab store and clears the overview', async () => {
 			const wrapper = mountApp()
@@ -215,6 +261,130 @@ describe('App', () => {
 			expect(fetchSharedItems).toHaveBeenCalledTimes(2)
 			expect(wrapper.vm.itemsError).toBe(null)
 			expect(wrapper.vm.items).toEqual([{ id: 1 }])
+		})
+	})
+
+	describe('hide empty conversations', () => {
+		const EMPTY_KEY = 'talk_browser.hideEmptyConversations'
+		const tokens = wrapper => wrapper.vm.filteredConversations.map(c => c.token)
+		const probes = () => vi.mocked(fetchShareOverview).mock.calls.filter(call => call[1] === 1)
+
+		/**
+		 * Mount the app with the settings dialog open, once conversations are loaded.
+		 *
+		 * @return {Promise<object>} the wrapper
+		 */
+		async function mountWithSettings() {
+			const wrapper = mountApp()
+			await flush()
+			wrapper.vm.showSettingsModal = true
+			await flush()
+			return wrapper
+		}
+
+		beforeEach(() => {
+			localStorage.clear()
+			vi.mocked(fetchConversations).mockResolvedValue([
+				{ token: 'B', type: 1, displayName: 'Bob', lastActivity: 300 },
+				{ token: 'C', type: 1, displayName: 'carol', lastActivity: 200 },
+				{ token: 'G', type: 2, displayName: 'Alpine club', lastActivity: 100 },
+			])
+		})
+
+		afterEach(() => {
+			vi.restoreAllMocks()
+			localStorage.clear()
+		})
+
+		it('lists every conversation and probes none by default', async () => {
+			const wrapper = await mountWithSettings()
+
+			expect(wrapper.vm.hideEmptyConversations).toBe(false)
+			expect(wrapper.findComponent({ name: 'SettingsPanel' }).vm.$attrs['hide-empty-conversations']).toBe(false)
+			expect(tokens(wrapper)).toEqual(['A', 'B', 'C', 'G'])
+			expect(probes()).toEqual([])
+		})
+
+		it('hides a conversation once its probe finds nothing shared', async () => {
+			localStorage.setItem(EMPTY_KEY, 'true')
+			const wrapper = await mountWithSettings()
+
+			// Note to self is never probed: it always stays listed
+			expect(probes().map(call => call[0])).toEqual(['B', 'C', 'G'])
+			overviews.B.resolve({ file: [{ id: 1 }] })
+			overviews.C.resolve({ file: [] })
+			overviews.G.resolve({ media: [{ id: 2 }] })
+			await flush()
+
+			expect(tokens(wrapper)).toEqual(['A', 'B', 'G'])
+		})
+
+		it('keeps a conversation listed while its probe is pending or after it failed', async () => {
+			localStorage.setItem(EMPTY_KEY, 'true')
+			const wrapper = await mountWithSettings()
+
+			overviews.C.reject(new Error('Network Error'))
+			await flush()
+
+			expect(tokens(wrapper)).toEqual(['A', 'B', 'C', 'G'])
+		})
+
+		it('keeps Note to self and the open conversation listed when empty', async () => {
+			localStorage.setItem(EMPTY_KEY, 'true')
+			const wrapper = await mountWithSettings()
+			overviews.A.resolve({})
+
+			wrapper.vm.selectedToken = 'C'
+			await flush()
+			// The overview of the open conversation replaces C's probe
+			overviews.C.resolve({})
+			await flush()
+
+			expect(tokens(wrapper)).toEqual(['A', 'B', 'C', 'G'])
+
+			wrapper.vm.selectedToken = 'B'
+			await flush()
+
+			expect(tokens(wrapper)).toEqual(['A', 'B', 'G'])
+		})
+
+		it('combines with hidden group conversations', async () => {
+			localStorage.setItem(EMPTY_KEY, 'true')
+			localStorage.setItem('talk_browser.hideGroupConversations', 'true')
+			const wrapper = await mountWithSettings()
+
+			overviews.B.resolve({})
+			await flush()
+
+			expect(tokens(wrapper)).toEqual(['A', 'C'])
+		})
+
+		it('stores the choice and probes when the panel unchecks the toggle', async () => {
+			const wrapper = await mountWithSettings()
+
+			wrapper.findComponent({ name: 'SettingsPanel' }).vm.$emit('update:hide-empty-conversations', true)
+			await flush()
+			overviews.B.resolve({})
+			await flush()
+
+			expect(localStorage.getItem(EMPTY_KEY)).toBe('true')
+			expect(tokens(wrapper)).toEqual(['A', 'C', 'G'])
+
+			wrapper.findComponent({ name: 'SettingsPanel' }).vm.$emit('update:hide-empty-conversations', false)
+			await flush()
+
+			expect(localStorage.getItem(EMPTY_KEY)).toBe('false')
+			expect(tokens(wrapper)).toEqual(['A', 'B', 'C', 'G'])
+		})
+
+		it('lists every conversation when localStorage is unavailable', async () => {
+			vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+				throw new Error('SecurityError')
+			})
+			const wrapper = await mountWithSettings()
+
+			expect(wrapper.vm.hideEmptyConversations).toBe(false)
+			expect(tokens(wrapper)).toEqual(['A', 'B', 'C', 'G'])
 		})
 	})
 

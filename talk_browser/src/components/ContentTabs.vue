@@ -69,11 +69,18 @@ export default {
 			type: String,
 			default: 'overview',
 		},
+		/**
+		 * Tab ids to leave out of the tab bar, e.g. types the conversation has
+		 * nothing of. The active tab is always shown.
+		 */
+		hiddenTabs: {
+			type: Array,
+			default: () => [],
+		},
 	},
 
 	data() {
 		return {
-			tabs: TABS,
 			searchQuery: '',
 			sortValue: 'date-desc',
 		}
@@ -82,6 +89,10 @@ export default {
 	computed: {
 		activeTab() {
 			return this.value
+		},
+
+		tabs() {
+			return TABS.filter(tab => tab.id === this.activeTab || !this.hiddenTabs.includes(tab.id))
 		},
 
 		searchLabel() {

@@ -38,8 +38,9 @@ test('back and forward between conversations restore each tab', async ({ page })
 
 	await page.getByRole('option', { name: CONVERSATION_NAME_B }).click()
 	await expectView(tokenB, 'overview')
-	await tab(page, 'file').click()
-	await expectView(tokenB, 'file')
+	// B has nothing shared: Links is the one content tab it always shows
+	await tab(page, 'links').click()
+	await expectView(tokenB, 'links')
 
 	await page.goBack()
 	await expectView(tokenB, 'overview')
@@ -48,5 +49,5 @@ test('back and forward between conversations restore each tab', async ({ page })
 	await page.goForward()
 	await expectView(tokenB, 'overview')
 	await page.goForward()
-	await expectView(tokenB, 'file')
+	await expectView(tokenB, 'links')
 })

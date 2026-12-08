@@ -39,3 +39,28 @@ describe('ContentTabs search field label', () => {
 		expect(searchLabel('links')).toBe('Search Links')
 	})
 })
+
+describe('ContentTabs hidden tabs', () => {
+	function tabIds(propsData) {
+		const wrapper = mount(ContentTabs, { propsData })
+		return wrapper.findAll('[role="tab"]').wrappers.map(w => w.attributes('id').replace('tb-tab-', ''))
+	}
+
+	it('shows all eight tabs by default', () => {
+		expect(tabIds({ value: 'overview' })).toEqual(
+			['overview', 'media', 'file', 'audio', 'voice', 'links', 'location', 'other'],
+		)
+	})
+
+	it('does not render a hidden tab', () => {
+		expect(tabIds({ value: 'overview', hiddenTabs: ['audio', 'voice'] })).toEqual(
+			['overview', 'media', 'file', 'links', 'location', 'other'],
+		)
+	})
+
+	it('keeps the active tab even when it is hidden', () => {
+		expect(tabIds({ value: 'audio', hiddenTabs: ['audio', 'voice'] })).toEqual(
+			['overview', 'media', 'file', 'audio', 'links', 'location', 'other'],
+		)
+	})
+})

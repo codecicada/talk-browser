@@ -9,6 +9,10 @@
 				@update:checked="onToggleGroupConversations">
 				{{ t('talk_browser', 'Show group conversations') }}
 			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch :checked="!hideEmptyConversations"
+				@update:checked="onToggleEmptyConversations">
+				{{ t('talk_browser', 'Show conversations with nothing shared') }}
+			</NcCheckboxRadioSwitch>
 			<fieldset class="settings-panel__sort">
 				<legend class="settings-panel__sort-legend">
 					{{ t('talk_browser', 'Sort conversations') }}
@@ -64,13 +68,17 @@ export default {
 			type: Boolean,
 			default: false,
 		},
+		hideEmptyConversations: {
+			type: Boolean,
+			default: false,
+		},
 		conversationSort: {
 			type: String,
 			default: DEFAULT_CONVERSATION_SORT,
 		},
 	},
 
-	emits: ['update:hide-group-conversations', 'update:conversation-sort'],
+	emits: ['update:hide-group-conversations', 'update:hide-empty-conversations', 'update:conversation-sort'],
 
 	data() {
 		let appVersion = ''
@@ -99,6 +107,11 @@ export default {
 		onToggleGroupConversations(checked) {
 			// checked = true means "show group conversations" → hideGroupConversations = false
 			this.$emit('update:hide-group-conversations', !checked)
+		},
+
+		onToggleEmptyConversations(checked) {
+			// checked = true means "show conversations with nothing shared"
+			this.$emit('update:hide-empty-conversations', !checked)
 		},
 
 		onSelectSort(value) {
