@@ -14,8 +14,10 @@ const RAW_PREFIX = 'https://raw.githubusercontent.com/codecicada/talk-browser/ma
 describe('App Store metadata', () => {
 	const screenshots = [...info.matchAll(/<screenshot[^>]*>([^<]+)<\/screenshot>/g)].map((m) => m[1].trim())
 
-	it('declares at least one screenshot', () => {
-		expect(screenshots.length).toBeGreaterThan(0)
+	// The store shows the first one as the listing's main image.
+	it('lists one screenshot per main view, Overview first', () => {
+		expect(screenshots.map((url) => url.split('/').pop()))
+			.toEqual(['overview.png', 'media.png', 'links.png', 'locations.png'])
 	})
 
 	it.each(screenshots)('%s is a repository file of at most 2 MiB', (url) => {
