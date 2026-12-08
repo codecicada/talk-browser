@@ -83,6 +83,7 @@ import { getRootUrl } from '@nextcloud/router'
 import { t } from '../translate.js'
 import { TABS } from '../constants.js'
 import { safeFileId } from '../utils/url.js'
+import { OVERVIEW_TYPES, overviewHasItems } from '../utils/overview.js'
 
 export default {
 	name: 'OverviewPanel',
@@ -107,12 +108,12 @@ export default {
 	computed: {
 		sections() {
 			return TABS
-				.filter(tab => tab.objectType && tab.objectType !== 'links' && tab.objectType !== 'overview')
+				.filter(tab => OVERVIEW_TYPES.includes(tab.objectType))
+				.filter(tab => overviewHasItems(this.overviewData, tab.objectType))
 				.map(tab => ({
 					...tab,
-					items: this.overviewData[tab.objectType] ?? [],
+					items: this.overviewData[tab.objectType],
 				}))
-				.filter(section => section.items.length > 0)
 		},
 
 		isEmpty() {

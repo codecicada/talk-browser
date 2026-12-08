@@ -4,7 +4,12 @@ import {
 	appPath, appUrlPattern, readSeed, tab,
 } from '../helpers.js'
 
-test('open the app, pick the seeded conversation, switch through every tab', async ({ page }) => {
+// The seeded conversation has images, a file and a link; the tabs for the
+// other types are hidden once its overview loads.
+const SEEDED_TAB_IDS = ['overview', 'media', 'file', 'links']
+const EMPTY_TAB_IDS = TAB_IDS.filter(id => !SEEDED_TAB_IDS.includes(id))
+
+test('open the app, pick the seeded conversation, switch through every shown tab', async ({ page }) => {
 	const { token } = readSeed()
 	await page.goto(appPath())
 
@@ -13,7 +18,11 @@ test('open the app, pick the seeded conversation, switch through every tab', asy
 	await expect(tab(page, 'overview')).toHaveAttribute('aria-selected', 'true')
 	await expect(page).toHaveURL(appUrlPattern(token, 'overview'))
 
-	for (const id of TAB_IDS) {
+	for (const id of EMPTY_TAB_IDS) {
+		await expect(tab(page, id)).toHaveCount(0)
+	}
+
+	for (const id of SEEDED_TAB_IDS) {
 		await tab(page, id).click()
 		await expect(tab(page, id)).toHaveAttribute('aria-selected', 'true')
 		await expect(page).toHaveURL(appUrlPattern(token, id))

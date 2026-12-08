@@ -30,8 +30,10 @@
 			:close-on-click-outside="true"
 			@update:open="showSettingsModal = $event">
 			<SettingsPanel :hide-group-conversations="hideGroupConversations"
+				:hide-empty-conversations="hideEmptyConversations"
 				:conversation-sort="conversationSort"
 				@update:hide-group-conversations="onUpdateHideGroupConversations"
+				@update:hide-empty-conversations="onUpdateHideEmptyConversations"
 				@update:conversation-sort="onUpdateConversationSort" />
 		</NcDialog>
 
@@ -78,7 +80,7 @@
 						</h1>
 					</div>
 
-					<ContentTabs v-model="activeTab">
+					<ContentTabs v-model="activeTab" :hidden-tabs="hiddenTabs">
 						<template #default="{ activeTab: tab, searchQuery, sort }">
 							<!-- Overview -->
 							<OverviewPanel v-if="tab === 'overview'"
@@ -205,10 +207,12 @@ import GenericList from './components/GenericList.vue'
 
 import { useConversations } from './composables/useConversations.js'
 import { useSharedItems } from './composables/useSharedItems.js'
+import { useConversationContent } from './composables/useConversationContent.js'
 import { fetchShareOverview } from './api/talk.js'
 import { TABS, CONVERSATION_TYPE } from './constants.js'
 import { buildAppPath, parseAppPath } from './utils/path.js'
 import { DEFAULT_CONVERSATION_SORT, isConversationSort, sortConversations } from './utils/conversationSort.js'
+import { OVERVIEW_TYPES, overviewHasItems } from './utils/overview.js'
 
 export default {
 	name: 'App',
@@ -282,23 +286,39 @@ export default {
 			load: loadConversations,
 		} = useConversations()
 
-		// ── Settings: hide group conversations ───────────────────────────────
-		const LS_KEY = 'talk_browser.hideGroupConversations'
-
+		// ── Settings: boolean preferences ────────────────────────────────────
 		/**
-		 * Read the "hide group conversations" setting from localStorage.
+		 * Read a boolean setting from localStorage.
 		 *
+		 * @param {string} key - localStorage key
 		 * @return {boolean} true when the setting is on; false if unset or storage is unavailable
 		 */
-		function readHideGroupPref() {
+		function readBoolPref(key) {
 			try {
-				return localStorage.getItem(LS_KEY) === 'true'
+				return localStorage.getItem(key) === 'true'
 			} catch (e) {
 				return false
 			}
 		}
 
-		const hideGroupConversations = ref(readHideGroupPref())
+		/**
+		 * Persist a boolean setting to localStorage.
+		 *
+		 * @param {string} key - localStorage key
+		 * @param {boolean} value - new setting value
+		 */
+		function writeBoolPref(key, value) {
+			try {
+				localStorage.setItem(key, String(value))
+			} catch (e) {
+				// ignore storage errors
+			}
+		}
+
+		// ── Settings: hide group conversations ───────────────────────────────
+		const LS_KEY = 'talk_browser.hideGroupConversations'
+
+		const hideGroupConversations = ref(readBoolPref(LS_KEY))
 
 		const showSettingsModal = ref(false)
 
@@ -309,12 +329,42 @@ export default {
 		 */
 		function onUpdateHideGroupConversations(value) {
 			hideGroupConversations.value = value
-			try {
-				localStorage.setItem(LS_KEY, String(value))
-			} catch (e) {
-				// ignore storage errors
-			}
+			writeBoolPref(LS_KEY, value)
 		}
+
+		// ── Settings: hide conversations with nothing shared ─────────────────
+		const EMPTY_LS_KEY = 'talk_browser.hideEmptyConversations'
+
+		const hideEmptyConversations = ref(readBoolPref(EMPTY_LS_KEY))
+
+		/**
+		 * Apply and persist the "hide conversations with nothing shared" setting.
+		 *
+		 * @param {boolean} value - new setting value
+		 */
+		function onUpdateHideEmptyConversations(value) {
+			hideEmptyConversations.value = value
+			writeBoolPref(EMPTY_LS_KEY, value)
+		}
+
+		const {
+			contentByToken,
+			check: checkConversationContent,
+			record: recordConversationContent,
+			cancel: cancelConversationContent,
+		} = useConversationContent()
+
+		// Probe conversations only while the setting is on; Note to self is
+		// always listed, so it is never probed.
+		watch([hideEmptyConversations, conversations], ([hide, list]) => {
+			if (!hide) {
+				cancelConversationContent()
+				return
+			}
+			checkConversationContent(
+				list.filter(c => c.type !== CONVERSATION_TYPE.NOTE_TO_SELF).map(c => c.token),
+			)
+		}, { immediate: true })
 
 		// ── Settings: conversation sort order ────────────────────────────────
 		const SORT_LS_KEY = 'talk_browser.conversationSort'
@@ -349,13 +399,20 @@ export default {
 			}
 		}
 
-		// Group filter first, then sort; ConversationPicker's search keeps this order.
+		// Group and empty filters first, then sort; ConversationPicker's search
+		// keeps this order. A conversation is hidden as empty only once its probe
+		// found nothing shared; Note to self and the open conversation stay.
 		const filteredConversations = computed(() => {
-			const visible = hideGroupConversations.value
+			let visible = hideGroupConversations.value
 				? conversations.value.filter(
 					c => c.type !== CONVERSATION_TYPE.GROUP && c.type !== CONVERSATION_TYPE.PUBLIC,
 				)
 				: conversations.value
+			if (hideEmptyConversations.value) {
+				visible = visible.filter(c => contentByToken.value[c.token] !== false
+					|| c.type === CONVERSATION_TYPE.NOTE_TO_SELF
+					|| c.token === selectedToken.value)
+			}
 			return sortConversations(visible, conversationSort.value)
 		})
 
@@ -369,6 +426,17 @@ export default {
 		const overviewData = ref({})
 		const overviewLoading = ref(false)
 		const overviewError = ref(null)
+
+		// Tabs whose type the loaded overview has nothing of. Nothing is hidden
+		// while the overview loads, after it failed, or without a conversation:
+		// emptiness is unknown then. Links is never hidden (not in the overview).
+		const hiddenTabs = computed(() => {
+			if (!selectedToken.value || overviewLoading.value || overviewError.value) return []
+			return TABS
+				.filter(tab => OVERVIEW_TYPES.includes(tab.objectType))
+				.filter(tab => !overviewHasItems(overviewData.value, tab.objectType))
+				.map(tab => tab.id)
+		})
 
 		// ── Per-tab shared items cache ────────────────────────────────────────
 		// One useSharedItems instance per non-overview tab, keyed by objectType.
@@ -492,6 +560,7 @@ export default {
 				const result = await fetchShareOverview(token, undefined, signal)
 				if (!isCurrent()) return
 				overviewData.value = result
+				recordConversationContent(token, result)
 			} catch (err) {
 				if (!isCurrent()) return
 				if (process.env.NODE_ENV !== 'production') {
@@ -589,10 +658,13 @@ export default {
 			hideGroupConversations,
 			showSettingsModal,
 			onUpdateHideGroupConversations,
+			hideEmptyConversations,
+			onUpdateHideEmptyConversations,
 			conversationSort,
 			onUpdateConversationSort,
 			// tabs
 			activeTab,
+			hiddenTabs,
 			highlightId,
 			goToItem,
 			// overview

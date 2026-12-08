@@ -91,6 +91,36 @@ describe('SettingsPanel', () => {
 		expect(wrapper.emitted('update:hide-group-conversations')).toEqual([[true]])
 	})
 
+	describe('Show conversations with nothing shared', () => {
+		const emptyToggle = wrapper => wrapper.findAll('label.nc-checkbox-stub').wrappers
+			.find(label => label.text() === 'Show conversations with nothing shared')
+			.find('input[type="checkbox"]')
+
+		it('is checked by default', () => {
+			provideState({})
+			const wrapper = mount(SettingsPanel)
+
+			expect(emptyToggle(wrapper).element.checked).toBe(true)
+		})
+
+		it('is unchecked when empty conversations are hidden', () => {
+			provideState({})
+			const wrapper = mount(SettingsPanel, { propsData: { hideEmptyConversations: true } })
+
+			expect(emptyToggle(wrapper).element.checked).toBe(false)
+		})
+
+		it('emits true when unchecked', async () => {
+			provideState({})
+			const wrapper = mount(SettingsPanel)
+
+			await emptyToggle(wrapper).setChecked(false)
+
+			expect(wrapper.emitted('update:hide-empty-conversations')).toEqual([[true]])
+			expect(wrapper.emitted('update:hide-group-conversations')).toBeUndefined()
+		})
+	})
+
 	describe('Sort conversations', () => {
 		/**
 		 * The sort radios as [label, value, checked] triples.

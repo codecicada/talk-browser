@@ -71,6 +71,7 @@
     "An unexpected error occurred. You can try to recover by clicking Retry." : "Une erreur inattendue est survenue. Vous pouvez tenter de récupérer en cliquant sur Réessayer.",
     "View" : "Vue",
     "Show group conversations" : "Afficher les conversations de groupe",
+    "Show conversations with nothing shared" : "Afficher les conversations sans contenu partagé",
     "Sort conversations" : "Trier les conversations",
     "Recent activity" : "Activité récente",
     "Unread first" : "Non lus d'abord",
